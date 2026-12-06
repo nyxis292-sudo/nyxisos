@@ -22,6 +22,7 @@ import android.provider.Settings;
 import android.view.DisplayCutout;
 import android.view.View;
 import android.view.WindowManager;
+import android.view.inputmethod.InputMethodManager;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.MimeTypeMap;
@@ -45,6 +46,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.security.MessageDigest;
 import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Enumeration;
@@ -94,6 +96,8 @@ public class MainActivity extends Activity {
 
         ui = new WebView(this);
         ui.setBackgroundColor(0xFF121214);
+        // Không cho autofill/lưu mật khẩu chen vào ô nhập mật khẩu ẩn
+        ui.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         WebSettings s = ui.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -240,11 +244,24 @@ public class MainActivity extends Activity {
         runOnUiThread(() -> Toast.makeText(this, m, Toast.LENGTH_LONG).show());
     }
 
+    // ---- Mật khẩu (chỉ lưu bản băm) ----
+    static String hash(String s) {
+        try {
+            MessageDigest d = MessageDigest.getInstance("SHA-256");
+            byte[] b = d.digest(("nyxis:" + s).getBytes("UTF-8"));
+            StringBuilder sb = new StringBuilder();
+            for (byte x : b) sb.append(String.format("%02x", x));
+            return sb.toString();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
     // ---- Browser thật: mỗi tab là một WebView, đặt đè lên vùng viewport của giao diện ----
     @SuppressLint("SetJavaScriptEnabled")
     WebView newTab(final int id) {
         WebView w = new WebView(this);
-        w.setBackgroundColor(0xFF1B1B1F);
+        w.setBackgroundColor(0); // trong suốt: trang trống để lộ nền của app
         WebSettings s = w.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -571,6 +588,43 @@ public class MainActivity extends Activity {
             MainActivity.this.toast(m);
         }
 
+        // Mật khẩu: "new" = chưa đặt lần nào, "set" = đã có, "off" = đã xóa (không khóa)
+        @JavascriptInterface
+        public String pwState() {
+            if (prefs.contains("pw")) return "set";
+            return prefs.getBoolean("pwoff", false) ? "off" : "new";
+        }
+
+        @JavascriptInterface
+        public boolean pwCheck(String p) {
+            String h = prefs.getString("pw", null);
+            return h != null && !h.isEmpty() && h.equals(hash(p));
+        }
+
+        @JavascriptInterface
+        public void pwSet(String p) {
+            prefs.edit().putString("pw", hash(p)).remove("pwoff").apply();
+        }
+
+        @JavascriptInterface
+        public void pwClear() {
+            prefs.edit().remove("pw").putBoolean("pwoff", true).apply();
+        }
+
+        // Bật / tắt bàn phím
+        @JavascriptInterface
+        public void kbd(boolean show) {
+            runOnUiThread(() -> {
+                InputMethodManager m = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+                if (show) {
+                    ui.requestFocus();
+                    m.showSoftInput(ui, 0);
+                } else {
+                    m.hideSoftInputFromWindow(ui.getWindowToken(), 0);
+                }
+            });
+        }
+
         @JavascriptInterface
         public String list(String path) {
             JSONArray arr = new JSONArray();
@@ -593,7 +647,7 @@ public class MainActivity extends Activity {
             return arr.toString();
         }
 
-        // Tìm file theo tên trong bộ nhớ (không phân biệt hoa thường); dùng cho lệnh wallpaper
+        // Tìm file theo tên trong bộ nhớ (không phân biệt hoa thường); dùng cho wallpaper và avatar
         @JavascriptInterface
         public String findFile(String name) {
             try {
@@ -772,4 +826,4 @@ public class MainActivity extends Activity {
             });
         }
     }
-             }
+    }
