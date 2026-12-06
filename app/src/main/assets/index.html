@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#121214">
+  <title></title>
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      color-scheme: dark;
+      --status-h: calc(44px + env(safe-area-inset-top, 0px));
+      --bg-a: 1;
+      --bg-filter: none;
+      --s1: rgba(27, 27, 31, var(--bg-a));
+      --s3: rgba(30, 30, 30, var(--bg-a));
+      --s5: rgba(15, 15, 16, var(--bg-a));
+      --s6: rgba(22, 22, 26, var(--bg-a));
+    }
+    .wallpaper { position: fixed; inset: 0; z-index: -1; pointer-events: none; background-position: center; background-size: cover; background-repeat: no-repeat; }
+    .page, .clock-view { -webkit-backdrop-filter: var(--bg-filter); backdrop-filter: var(--bg-filter); }
+    html, body { height: 100%; margin: 0; overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: pan-x pan-y; -webkit-tap-highlight-color: transparent; }
+    body { background: #121214; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    input, textarea, button { touch-action: manipulation; }
+
+    .pager { position: absolute; top: 0; left: 0; right: 0; bottom: env(safe-area-inset-bottom, 0px); display: flex; overflow: hidden; scrollbar-width: none; }
+    .pager::-webkit-scrollbar { display: none; }
+    .page { flex: 0 0 100%; min-width: 0; height: 100%; }
+
+    /* File manager */
+    .filemanager { height: 100%; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--s1); }
+    .fm-bar { display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 14px; font-size: 13px; color: #e4e4e8; background: #26262c; }
+    .fm-actions { display: flex; gap: 6px; }
+    .fm-btn { height: 26px; padding: 0 12px; border: 1px solid #3a3a42; border-radius: 0; background: #2a2a31; color: #e4e4e8; font: inherit; font-size: 13px; cursor: pointer; }
+    .fm-btn:hover { background: #34343c; }
+    .fm-btn[hidden] { display: none; }
+    .fm-path { display: flex; align-items: center; min-height: 28px; margin: 6px 8px; padding: 4px 10px; font-size: 13px; color: #b0b0ba; background: #202026; border: 1px solid #3a3a42; word-break: break-all; }
+    .fm-list { flex: 1 1 0; min-height: 0; overflow: auto; border-top: 1px solid #3a3a42; }
+    .fm-view { flex: 1 1 0; min-height: 0; margin: 0; padding: 10px 12px; overflow: auto; border-top: 1px solid #3a3a42; background: var(--s6); font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; line-height: 1.5; color: #d4d4d4; white-space: pre-wrap; word-break: break-word; }
+    .fm-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; font-size: 13px; color: #e4e4e8; border-bottom: 1px solid #2a2a30; cursor: pointer; word-break: break-all; }
+    .fm-item:hover { background: #2a2a31; }
+    .fm-item.active { background: #2f2f38; }
+    .fm-icon { flex: none; width: 16px; height: 16px; display: block; }
+    .fm-icon svg { display: block; width: 100%; height: 100%; }
+    .fm-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 16px 12px; font-size: 13px; color: #8a8a96; }
+    .fm-view img, .fm-view video { display: block; max-width: 100%; max-height: 40vh; margin: 0 auto; }
+
+    /* Terminal */
+    .terminal { height: 100%; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--s3); }
+    .term-bar { display: flex; align-items: center; height: 36px; padding: 0 14px; font-size: 13px; flex: none; color: #d4d4d4; background: #2d2d2d; border-bottom: 1px solid #444; }
+    .term-code { flex: 1 1 0; min-height: 0; margin: 0; padding: 10px 12px; border: 0; border-bottom: 1px solid #444; outline: 0; resize: none; overflow: auto; white-space: pre; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; line-height: 1.5; color: #d4d4d4; background: transparent; caret-color: #d4d4d4; tab-size: 2; }
+    .term-body { flex: 1 1 0; min-height: 0; background: var(--s5); padding: 10px 12px; overflow: auto; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; line-height: 1.5; color: #d4d4d4; }
+    .term-out { white-space: pre-wrap; word-break: break-word; }
+    @media (pointer: coarse) { .term-code { font-size: 16px; } }
+
+    /* Browser */
+    .browser { height: 100%; min-width: 0; display: flex; flex-direction: column; background: var(--s1); }
+    .tabs { display: flex; align-items: stretch; height: 36px; background: #26262c; }
+    .tab-list { position: relative; flex: 1 1 0; min-width: 0; display: flex; overflow-x: auto; scrollbar-width: none; }
+    .tab-list::-webkit-scrollbar { display: none; }
+    .tab { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; max-width: 180px; padding: 0 8px 0 14px; font-size: 13px; color: #8a8a96; background: #26262c; border-right: 1px solid #3a3a42; white-space: nowrap; cursor: pointer; }
+    .tab.single { padding-right: 14px; }
+    .tab.active { color: #e4e4e8; background: #1b1b1f; }
+    .tab-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .tab-x { position: relative; flex: none; display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; cursor: pointer; }
+    .tab-x::before { content: ''; position: absolute; inset: -8px; }
+    .tab-x:hover { background: #34343c; }
+    .tab-x svg, .tab-add svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+    .tab-add { flex: none; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; background: #26262c; color: #e4e4e8; cursor: pointer; }
+    .tab-add:hover { background: #34343c; }
+    .tab-add svg { width: 14px; height: 14px; }
+    .toolbar { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: #1b1b1f; border-bottom: 1px solid #3a3a42; }
+    .nav-btn { flex: none; width: 28px; height: 28px; border: 1px solid #3a3a42; border-radius: 0; background: #2a2a31; font-size: 16px; line-height: 1; color: #b0b0ba; }
+    .nav-btn:disabled { opacity: 0.4; }
+    .address { flex: 1; min-width: 0; height: 28px; padding: 0 10px; font: inherit; font-size: 13px; color: #e4e4e8; background: #202026; border: 1px solid #3a3a42; border-radius: 0; outline: 0; }
+    @media (pointer: coarse) { .address { font-size: 16px; } }
+    .viewport { flex: 1; background: transparent; }
+
+    /* Thanh trạng thái */
+    .statusbar { position: fixed; top: 0; left: 0; right: 0; z-index: 20; display: flex; justify-content: flex-end; align-items: center; gap: 16px; height: var(--status-h); padding: env(safe-area-inset-top, 0px) 14px 0; font-size: 13px; color: #e4e4e8; background: #1e1e22; border-bottom: 1px solid #3a3a42; }
+    .user { display: flex; align-items: center; gap: 10px; min-width: 0; margin-right: auto; }
+    .avatar { flex: none; width: 28px; height: 28px; display: block; object-fit: cover; border: 1px solid #3a3a42; }
+    .user-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tray-icon { flex: none; width: 20px; height: 20px; display: block; }
+    .tray-icon * { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    .tray-battery { display: flex; align-items: center; gap: 4px; font-size: 12px; }
+    .tray-time { display: flex; flex-direction: column; align-items: center; line-height: 1.25; text-align: center; white-space: nowrap; }
+    .tray-time #date { font-size: 12px; color: #b0b0ba; }
+
+    /* Đồng hồ là màn hình chính; kéo lên ra Terminal */
+    .vpager { position: fixed; inset: var(--status-h) 0 0 0; overflow: hidden; scrollbar-width: none; }
+    .vpager::-webkit-scrollbar { display: none; }
+    .vpage { position: relative; height: 100%; }
+    .clock-view { --dh: min(34vh, 56vw); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--dh) * 0.14); background: var(--s1); }
+    @supports (height: 1dvh) { .clock-view { --dh: min(34dvh, 56vw); } }
+    .clock-row { display: flex; gap: calc(var(--dh) * 0.12); }
+    .clock-digit { display: block; width: calc(var(--dh) * 0.6); height: var(--dh); fill: var(--clock-color, #e4e4e8); shape-rendering: geometricPrecision; }
+  </style>
+</head>
+<body>
+
+  <div class="wallpaper" id="wallpaper"></div>
+
+  <header class="statusbar">
+    <div class="user"><img class="avatar" alt="" src="nyxisos.png" onerror="this.style.visibility='hidden'"><span class="user-name">𝗻𝘆𝘅𝗶𝘀 𝗚𝗿𝗮𝘁𝗶𝗮</span></div>
+    <span class="tray-battery"><svg class="tray-icon" viewBox="0 0 20 20" aria-label="Pin"><rect x="2" y="6" width="14" height="8"/><path d="M18 9v2"/></svg><span id="battery">--</span></span>
+    <svg class="tray-icon" viewBox="0 0 20 20" aria-label="Hiện thêm"><path d="M5 12l5-5 5 5"/></svg>
+    <div class="tray-time"><span id="clock">--:--</span><span id="date">--/--/--</span></div>
+  </header>
+
+  <div class="vpager" id="vpager">
+    <section class="vpage clock-view" id="clockPage" aria-label="Đồng hồ">
+      <div class="clock-row" id="clockH" aria-hidden="true"></div>
+      <div class="clock-row" id="clockM" aria-hidden="true"></div>
+    </section>
+    <div class="vpage home">
+      <div class="pager" id="pager">
+        <div class="page">
+          <section class="filemanager">
+            <div class="fm-bar"><span>File Manager</span><span class="fm-actions"><button class="fm-btn" id="fmInstall" type="button" hidden>Cài đặt</button><button class="fm-btn" id="fmOpen" type="button" hidden>Mở</button></span></div>
+            <div class="fm-path" id="fmPath"></div>
+            <div class="fm-list" id="fmList"></div>
+            <pre class="fm-view" id="fmView">Chọn một file ở nửa trên.</pre>
+          </section>
+        </div>
+        <div class="page">
+          <section class="terminal">
+            <div class="term-bar">Terminal</div>
+            <textarea class="term-code" id="termCode" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Viết lệnh"></textarea>
+            <div class="term-body" id="termBody">
+              <div id="termHistory"></div>
+            </div>
+          </section>
+        </div>
+        <div class="page">
+          <main class="browser" id="browser">
+            <div class="tabs"><div class="tab-list" id="tabList"></div></div>
+            <div class="toolbar">
+              <button class="nav-btn" id="navBack" type="button" aria-label="Quay lại">‹</button>
+              <button class="nav-btn" id="navFwd" type="button" aria-label="Tiến tới">›</button>
+              <button class="nav-btn" id="navReload" type="button" aria-label="Tải lại">↻</button>
+              <input class="address" id="address" type="text" inputmode="url" placeholder="Tìm kiếm hoặc nhập địa chỉ" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+            </div>
+            <div class="viewport" id="viewport"></div>
+          </main>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var A = window.Android;
+    var vp = document.getElementById('vpager');
+    var pager = document.getElementById('pager');
+    var vIdx = 0; // 0 = đồng hồ (màn hình chính), 1 = File Manager / Terminal / Browser
+    var pIdx = 1; // 0 = File Manager, 1 = Terminal, 2 = Browser; kéo lên là vào Terminal trước
+
+    function vIndex() { return Math.round(vp.scrollTop / vp.clientHeight); }
+
+    // Báo cho Android vị trí vùng browser và có đang hiện không
+    function syncBrowser() {
+      var r = document.getElementById('viewport').getBoundingClientRect();
+      A.browserLayout(r.left, r.top, r.width, r.height, vIndex() === 1 && Math.round(pager.scrollLeft / pager.clientWidth) === 2);
+    }
+
+    // Chuyển trang tức thì, không có animation
+    function pageTo(axis, index) {
+      if (axis === 'y') {
+        vIdx = index;
+        if (index === 1) { pIdx = 1; pager.scrollLeft = pager.clientWidth; }
+        vp.scrollTop = index * vp.clientHeight;
+      } else {
+        pIdx = index;
+        pager.scrollLeft = index * pager.clientWidth;
+      }
+      syncBrowser();
+    }
+
+    function stay() {
+      vp.scrollTop = vIdx * vp.clientHeight;
+      pager.scrollLeft = pIdx * pager.clientWidth;
+      syncBrowser();
+    }
+    window.addEventListener('resize', stay);
+    window.addEventListener('load', stay);
+    vp.addEventListener('scroll', syncBrowser);
+    pager.addEventListener('scroll', syncBrowser);
+
+    // Thanh trạng thái: giờ, ngày và pin
+    (function () {
+      var clock = document.getElementById('clock');
+      var date = document.getElementById('date');
+      var battery = document.getElementById('battery');
+      function pad(n) { return n < 10 ? '0' + n : '' + n; }
+      function tick() {
+        var d = new Date();
+        var h = d.getHours();
+        clock.textContent = (h % 12 || 12) + ':' + pad(d.getMinutes()) + ' ' + (h >= 12 ? 'PM' : 'AM');
+        date.textContent = (d.getMonth() + 1) + '/' + d.getDate() + '/' + pad(d.getFullYear() % 100);
+      }
+      function bat() { battery.textContent = A.battery() || '--'; }
+      tick(); bat();
+      setInterval(tick, 1000);
+      setInterval(bat, 30000);
+    })();
+
+    // Đồng hồ kiểu chữ số vuông: giờ ở trên, phút ở dưới
+    (function () {
+      var rowH = document.getElementById('clockH');
+      var rowM = document.getElementById('clockM');
+      var SEG = {
+        a: [0, 0, 60, 12], b: [48, 10, 12, 36], c: [48, 54, 12, 36], d: [0, 88, 60, 12],
+        e: [0, 54, 12, 36], f: [0, 10, 12, 36], g: [0, 44, 60, 12]
+      };
+      var DIGITS = {
+        '0': 'abcdef', '1': 'bc', '2': 'abdeg', '3': 'abcdg', '4': 'bcfg',
+        '5': 'acdfg', '6': 'acdefg', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg'
+      };
+      function digitSvg(ch) {
+        var s = '<svg class="clock-digit" viewBox="0 0 60 100">';
+        DIGITS[ch].split('').forEach(function (k) {
+          var r = SEG[k];
+          s += '<rect x="' + r[0] + '" y="' + r[1] + '" width="' + r[2] + '" height="' + r[3] + '"/>';
+        });
+        return s + '</svg>';
+      }
+      function pad(n) { return n < 10 ? '0' + n : '' + n; }
+      var last = '';
+      function render() {
+        var d = new Date();
+        var h = pad(d.getHours() % 12 || 12);
+        var m = pad(d.getMinutes());
+        if (h + m === last) return;
+        last = h + m;
+        rowH.innerHTML = digitSvg(h.charAt(0)) + digitSvg(h.charAt(1));
+        rowM.innerHTML = digitSvg(m.charAt(0)) + digitSvg(m.charAt(1));
+      }
+      render();
+      setInterval(render, 1000);
+    })();
+
+    // Terminal: gõ tên ứng dụng rồi Enter để mở
+    var termBody = document.getElementById('termBody');
+    var termHistory = document.getElementById('termHistory');
+    var termCode = document.getElementById('termCode');
+
+    function printTerm(text) {
+      var line = document.createElement('div');
+      line.className = 'term-out';
+      line.textContent = text;
+      termHistory.appendChild(line);
+      termBody.scrollTop = termBody.scrollHeight;
+    }
+
+    function runCommand(input) {
+      var text = input.trim();
+      if (!text) return;
+      if (!A.launchApp(text)) printTerm('Không tìm thấy lệnh: ' + text);
+    }
+
+    termCode.addEventListener('input', function (e) {
+      if (!/^insert/.test(e.inputType || '')) return;
+      var pos = termCode.selectionStart;
+      if (termCode.value.charAt(pos - 1) !== '\n') return;
+      var before = termCode.value.slice(0, pos - 1).split('\n');
+      runCommand(before[before.length - 1]);
+    });
+
+    printTerm('Chưa có lệnh nào.');
+
+    // Vuốt trái/phải/lên/xuống: vừa vượt ngưỡng là sang luôn
+    (function () {
+      var THRESH = 30;
+      var valid = false;
+      var done = false;
+      var sx = 0;
+      var sy = 0;
+      var blocked = {};
+
+      // Vùng con (danh sách, terminal, tab...) còn cuộn được theo hướng này thì để nó tự cuộn
+      function innerCanScroll(node, axis, dir) {
+        while (node && node !== vp) {
+          if (node.nodeType === 1) {
+            var st = getComputedStyle(node);
+            if (axis === 'x') {
+              if ((st.overflowX === 'auto' || st.overflowX === 'scroll') && node.scrollWidth > node.clientWidth + 1) {
+                if (dir > 0 ? node.scrollLeft + node.clientWidth < node.scrollWidth - 1 : node.scrollLeft > 0) return true;
+              }
+            } else {
+              if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && node.scrollHeight > node.clientHeight + 1) {
+                if (dir > 0 ? node.scrollTop + node.clientHeight < node.scrollHeight - 1 : node.scrollTop > 0) return true;
+              }
+            }
+          }
+          node = node.parentNode;
+        }
+        return false;
+      }
+
+      vp.addEventListener('touchstart', function (e) {
+        valid = e.touches.length === 1;
+        done = false;
+        if (!valid) return;
+        sx = e.touches[0].clientX;
+        sy = e.touches[0].clientY;
+        blocked = {
+          'x1': innerCanScroll(e.target, 'x', 1),
+          'x-1': innerCanScroll(e.target, 'x', -1),
+          'y1': innerCanScroll(e.target, 'y', 1),
+          'y-1': innerCanScroll(e.target, 'y', -1)
+        };
+      }, { passive: true });
+
+      vp.addEventListener('touchmove', function (e) {
+        if (!valid || done) return;
+        if (e.touches.length > 1) { valid = false; return; }
+        var dx = e.touches[0].clientX - sx;
+        var dy = e.touches[0].clientY - sy;
+        var ax = Math.abs(dx);
+        var ay = Math.abs(dy);
+        if (Math.max(ax, ay) < THRESH) return;
+        var axis = ax > ay * 1.2 ? 'x' : (ay > ax * 1.2 ? 'y' : null);
+        if (!axis) return;
+        done = true;
+        var dir = (axis === 'x' ? dx : dy) < 0 ? 1 : -1;
+        if (blocked[axis + dir]) return;
+        if (axis === 'x') {
+          if (vIndex() === 1) pageTo('x', Math.max(0, Math.min(2, pIdx + dir)));
+        } else {
+          pageTo('y', Math.max(0, Math.min(1, vIndex() + dir)));
+        }
+      }, { passive: true });
+
+      vp.addEventListener('touchend', function () { valid = false; }, { passive: true });
+      vp.addEventListener('touchcancel', function () { valid = false; }, { passive: true });
+    })();
+
+    // Browser thật: mỗi tab là một WebView của Android; nút thêm tab nằm ngay sau tab cuối
+    (function () {
+      var list = document.getElementById('tabList');
+      var addr = document.getElementById('address');
+      var bBack = document.getElementById('navBack');
+      var bFwd = document.getElementById('navFwd');
+      var bReload = document.getElementById('navReload');
+      var tabs = [];
+      var activeId = 0;
+      var nextId = 1;
+      var X_SVG = '<svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg>';
+      var PLUS_SVG = '<svg viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></svg>';
+
+      function find(id) { for (var k = 0; k < tabs.length; k++) if (tabs[k].id === id) return tabs[k]; return null; }
+
+      function toUrl(q) {
+        q = q.trim();
+        if (!q) return '';
+        if (/^[a-z][a-z0-9+.-]*:\/\//i.test(q)) return q;
+        if (/^localhost(:\d+)?(\/|$)/i.test(q)) return 'http://' + q;
+        if (!/\s/.test(q) && /^[^\s\/]+\.[^\s\/.]{2,}(\/|$|\?|#)/.test(q + '/')) return 'https://' + q;
+        return 'https://www.google.com/search?q=' + encodeURIComponent(q);
+      }
+
+      function render() {
+        var keep = list.scrollLeft;
+        var activeEl = null;
+        list.textContent = '';
+        tabs.forEach(function (t) {
+          var el = document.createElement('div');
+          el.className = 'tab' + (t.id === activeId ? ' active' : '') + (tabs.length === 1 ? ' single' : '');
+          var title = document.createElement('span');
+          title.className = 'tab-title';
+          title.textContent = t.title || 'Tab mới';
+          el.appendChild(title);
+          if (tabs.length > 1) {
+            var x = document.createElement('button');
+            x.type = 'button';
+            x.className = 'tab-x';
+            x.setAttribute('aria-label', 'Đóng tab');
+            x.innerHTML = X_SVG;
+            x.addEventListener('click', function (e) { e.stopPropagation(); closeTab(t.id); });
+            el.appendChild(x);
+          }
+          el.addEventListener('click', function () { select(t.id); });
+          list.appendChild(el);
+          if (t.id === activeId) activeEl = el;
+        });
+        var add = document.createElement('button');
+        add.type = 'button';
+        add.className = 'tab-add';
+        add.setAttribute('aria-label', 'Thêm tab');
+        add.innerHTML = PLUS_SVG;
+        add.addEventListener('click', function () { newTab(''); });
+        list.appendChild(add);
+        list.scrollLeft = keep;
+        if (activeEl) {
+          var l = activeEl.offsetLeft;
+          var r = l + activeEl.offsetWidth;
+          if (l < list.scrollLeft) list.scrollLeft = l;
+          else if (r > list.scrollLeft + list.clientWidth) list.scrollLeft = r - list.clientWidth;
+        }
+        var t = find(activeId);
+        bBack.disabled = !(t && t.back);
+        bFwd.disabled = !(t && t.fwd);
+        if (t && document.activeElement !== addr) addr.value = t.url;
+      }
+
+      function select(id) {
+        activeId = id;
+        A.tabSelect(id);
+        var t = find(id);
+        addr.value = t ? t.url : '';
+        render();
+      }
+
+      function newTab(url) {
+        var t = { id: nextId++, title: '', url: url, back: false, fwd: false };
+        tabs.push(t);
+        A.tabOpen(t.id, url);
+        select(t.id);
+      }
+
+      function closeTab(id) {
+        if (tabs.length < 2) return;
+        var i = tabs.findIndex(function (t) { return t.id === id; });
+        tabs.splice(i, 1);
+        A.tabClose(id);
+        if (activeId === id) select(tabs[Math.min(i, tabs.length - 1)].id);
+        else render();
+      }
+
+      // Android báo trạng thái trang (tiêu đề, địa chỉ, quay lại/tiến tới)
+      window.onBrowserState = function (s) {
+        var t = find(s.id);
+        if (!t) return;
+        var blank = !s.url || s.url === 'about:blank';
+        t.url = blank ? '' : s.url;
+        t.title = s.title && !blank ? s.title : (blank ? '' : s.url);
+        t.back = s.back;
+        t.fwd = s.fwd;
+        render();
+      };
+
+      addr.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        var u = toUrl(addr.value);
+        if (u) A.tabGo(activeId, u);
+        addr.blur();
+      });
+      addr.addEventListener('focus', function () { addr.select(); });
+      bBack.addEventListener('click', function () { A.tabNav(activeId, 'back'); });
+      bFwd.addEventListener('click', function () { A.tabNav(activeId, 'forward'); });
+      bReload.addEventListener('click', function () { A.tabNav(activeId, 'reload'); });
+
+      newTab('');
+    })();
+
+    // File Manager thật: duyệt bộ nhớ, xem ảnh/video/văn bản, mở file, cài apk/xapk
+    (function () {
+      var list = document.getElementById('fmList');
+      var view = document.getElementById('fmView');
+      var pathEl = document.getElementById('fmPath');
+      var bOpen = document.getElementById('fmOpen');
+      var bInstall = document.getElementById('fmInstall');
+      var FOLDER_SVG = '<svg viewBox="0 0 20 20"><path d="M2 5a1 1 0 0 1 1-1h5l2 2h7a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z" fill="#4a9eff"/><path d="M2 8h16v7a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z" fill="#6bb3ff"/></svg>';
+      var FILE_SVG = '<svg viewBox="0 0 20 20"><path d="M5 2h7l4 4v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z" fill="#d8d8e0"/><path d="M12 2v4h4z" fill="#9a9aa6"/><path d="M7 10h6M7 13h6" stroke="#8a8a96" stroke-width="1.2" stroke-linecap="round"/></svg>';
+      var IMG = { jpg: 1, jpeg: 1, png: 1, gif: 1, webp: 1, bmp: 1, svg: 1 };
+      var VID = { mp4: 1, webm: 1, mkv: 1, '3gp': 1, mov: 1 };
+      var TXT = { txt: 1, md: 1, json: 1, xml: 1, html: 1, htm: 1, css: 1, js: 1, log: 1, csv: 1, ini: 1, java: 1, kt: 1, py: 1, sh: 1, yml: 1, yaml: 1 };
+      var APK = { apk: 1, xapk: 1, apks: 1, apkm: 1 };
+      var root = A.home();
+      var path = root;
+      var selected = null;
+
+      function ext(n) { var i = n.lastIndexOf('.'); return i < 0 ? '' : n.slice(i + 1).toLowerCase(); }
+      function join(p, n) { return (p === '/' ? '' : p) + '/' + n; }
+      function fileUrl(p) { return 'file://' + encodeURI(p).replace(/#/g, '%23').replace(/\?/g, '%3F'); }
+
+      function preview() {
+        view.textContent = '';
+        bOpen.hidden = !selected;
+        bInstall.hidden = !(selected && APK[ext(selected.name)]);
+        if (!selected) { view.textContent = 'Chọn một file ở nửa trên.'; return; }
+        var e = ext(selected.name);
+        if (IMG[e]) {
+          var im = document.createElement('img');
+          im.alt = selected.name;
+          im.src = fileUrl(selected.path);
+          view.appendChild(im);
+        } else if (VID[e]) {
+          var v = document.createElement('video');
+          v.controls = true;
+          v.playsInline = true;
+          v.src = fileUrl(selected.path);
+          view.appendChild(v);
+        } else if (TXT[e]) {
+          view.textContent = A.readText(selected.path);
+        } else if (APK[e]) {
+          view.textContent = selected.name + '\nBấm "Cài đặt" ở thanh trên để cài.';
+        } else {
+          view.textContent = selected.name + '\nBấm "Mở" để mở bằng ứng dụng khác.';
+        }
+      }
+
+      function row(name, isDir, onTap, isActive) {
+        var item = document.createElement('div');
+        item.className = 'fm-item' + (isActive ? ' active' : '');
+        var icon = document.createElement('span');
+        icon.className = 'fm-icon';
+        icon.innerHTML = isDir ? FOLDER_SVG : FILE_SVG;
+        item.appendChild(icon);
+        item.appendChild(document.createTextNode(name));
+        item.addEventListener('click', onTap);
+        list.appendChild(item);
+        return item;
+      }
+
+      function render() {
+        pathEl.textContent = path;
+        list.textContent = '';
+        if (!A.hasStorage()) {
+          var box = document.createElement('div');
+          box.className = 'fm-empty';
+          box.textContent = 'Chưa có quyền truy cập tệp.';
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'fm-btn';
+          b.textContent = 'Cấp quyền tệp';
+          b.addEventListener('click', function () { A.askStorage(); });
+          box.appendChild(b);
+          list.appendChild(box);
+          preview();
+          return;
+        }
+        if (path !== root) row('..', true, function () { up(); });
+        var items = [];
+        try { items = JSON.parse(A.list(path)); } catch (e) {}
+        if (!items.length) {
+          var none = document.createElement('div');
+          none.className = 'fm-empty';
+          none.textContent = 'Thư mục trống.';
+          list.appendChild(none);
+        }
+        items.forEach(function (it) {
+          var p = join(path, it.name);
+          var el = row(it.name, it.dir, function () {
+            if (it.dir) { path = p; selected = null; render(); return; }
+            selected = { name: it.name, path: p };
+            var all = list.children;
+            for (var k = 0; k < all.length; k++) all[k].classList.remove('active');
+            el.classList.add('active');
+            preview();
+          }, selected && selected.path === p);
+        });
+        preview();
+      }
+
+      function up() {
+        if (path === root) return false;
+        path = path.replace(/\/[^\/]+$/, '') || '/';
+        selected = null;
+        render();
+        return true;
+      }
+
+      bOpen.addEventListener('click', function () { if (selected) A.open(selected.path); });
+      bInstall.addEventListener('click', function () { if (selected) A.install(selected.path); });
+
+      window.fmUp = up;
+      window.onResumeApp = render; // quay lại từ màn hình cấp quyền thì tải lại danh sách
+      render();
+    })();
+
+    // Nút Home: về đồng hồ. Nút Back: lên thư mục (File Manager) hoặc về đồng hồ
+    window.onHome = function () { pageTo('y', 0); };
+    window.onBackKey = function () {
+      if (vIndex() !== 1) return;
+      if (Math.round(pager.scrollLeft / pager.clientWidth) === 0 && window.fmUp()) return;
+      pageTo('y', 0);
+    };
+
+    stay();
+  </script>
+
+</body>
+</html>
