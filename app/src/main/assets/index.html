@@ -11,9 +11,9 @@
     :root {
       color-scheme: dark;
       --safe-top: 0px; /* Android điền chiều cao tai thỏ vào đây */
-      --status-h: max(var(--safe-top), 28px);
-      --bg-a: 1;          /* độ đặc của nền app (1 = đặc, 0 = trong suốt) */
-      --bg-filter: none;  /* độ mờ nền app */
+      --status-h: max(var(--safe-top), 40px);
+      --fh: 100vh;     /* chiều cao màn hình đầy đủ (JS cập nhật) để đồng hồ không nhúc nhích khi bàn phím hiện */
+      --bg-a: 0.5;     /* độ trong suốt cố định của nền app */
       --s1: rgba(27, 27, 31, var(--bg-a));
       --s3: rgba(30, 30, 30, var(--bg-a));
       --s5: rgba(15, 15, 16, var(--bg-a));
@@ -21,10 +21,12 @@
     }
     .wallpaper { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background-position: center; background-size: cover; background-repeat: no-repeat; }
     .wallpaper video { display: block; width: 100%; height: 100%; object-fit: cover; }
-    .page, .clock-view { -webkit-backdrop-filter: var(--bg-filter); backdrop-filter: var(--bg-filter); }
     html, body { height: 100%; margin: 0; overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: pan-x pan-y; -webkit-tap-highlight-color: transparent; }
     body { background: #121214; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
     input, textarea, button { touch-action: manipulation; }
+
+    /* Ô nhận mật khẩu: vô hình hoàn toàn, chỉ để bàn phím hiện ra */
+    #pw { position: fixed; top: 0; left: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; z-index: -1; pointer-events: none; background: transparent; color: transparent; caret-color: transparent; font-size: 16px; outline: 0; }
 
     .pager { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; overflow: hidden; scrollbar-width: none; }
     .pager::-webkit-scrollbar { display: none; }
@@ -49,17 +51,17 @@
     .fm-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 16px 12px; font-size: 13px; color: #8a8a96; }
     .fm-view img, .fm-view video { display: block; max-width: 100%; max-height: 40vh; margin: 0 auto; }
 
-    /* Menu nhỏ hiện đúng chỗ + hộp thoại */
+    /* Menu nhỏ, nền trong, hiện đúng chỗ + hộp thoại */
     .pop-bg { position: fixed; inset: 0; z-index: 59; }
-    .popup { position: fixed; z-index: 60; min-width: 170px; background: #26262c; border: 1px solid #3a3a42; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5); }
-    .popup .sheet-btn { height: 40px; }
+    .popup { position: fixed; z-index: 60; min-width: 96px; background: rgba(36, 36, 42, 0.7); border: 1px solid rgba(110, 110, 124, 0.5); }
+    .popup .sheet-btn { height: 30px; padding: 0 10px; font-size: 12.5px; border-bottom: 1px solid rgba(110, 110, 124, 0.35); }
     .modal { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0, 0, 0, 0.6); }
     .modal[hidden] { display: none; }
     .sheet { width: 100%; max-width: 320px; max-height: 80%; overflow: auto; background: #26262c; border: 1px solid #3a3a42; }
     .sheet-title { padding: 12px 14px; font-size: 13px; color: #b0b0ba; border-bottom: 1px solid #3a3a42; word-break: break-all; }
     .sheet-btn { display: block; width: 100%; height: 44px; padding: 0 14px; border: 0; border-bottom: 1px solid #3a3a42; border-radius: 0; background: none; color: #e4e4e8; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
     .sheet-btn:last-child { border-bottom: 0; }
-    .sheet-btn:hover { background: #2f2f38; }
+    .sheet-btn:hover { background: rgba(255, 255, 255, 0.08); }
     .sheet-btn.danger { color: #ff6b6b; }
     .sheet-input { display: block; width: calc(100% - 28px); margin: 12px 14px; height: 36px; padding: 0 10px; border: 1px solid #4a4a54; border-radius: 0; background: #202026; color: #e4e4e8; font: inherit; font-size: 16px; outline: 0; }
     .sheet-row { display: flex; border-top: 1px solid #3a3a42; }
@@ -74,46 +76,44 @@
     .term-out { white-space: pre-wrap; word-break: break-word; }
     @media (pointer: coarse) { .term-code { font-size: 16px; } }
 
-    /* Browser */
-    .browser { height: 100%; min-width: 0; display: flex; flex-direction: column; background: var(--s1); }
-    .tabs { display: flex; align-items: stretch; height: 36px; background: #26262c; }
-    .tab-list { position: relative; flex: 1 1 0; min-width: 0; display: flex; overflow-x: auto; scrollbar-width: none; }
+    /* Browser: cùng màu với Terminal, nền trong */
+    .browser { height: 100%; min-width: 0; display: flex; flex-direction: column; background: var(--s3); }
+    .tabs { display: flex; align-items: stretch; height: 36px; background: #2d2d2d; border-bottom: 1px solid #444; }
+    .tab-list { position: relative; flex: 1 1 0; min-width: 0; display: flex; align-items: flex-end; gap: 2px; padding: 4px 4px 0; overflow-x: auto; scrollbar-width: none; }
     .tab-list::-webkit-scrollbar { display: none; }
-    .tab { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; max-width: 180px; padding: 0 8px 0 14px; font-size: 13px; color: #8a8a96; background: #26262c; border-right: 1px solid #3a3a42; white-space: nowrap; cursor: pointer; }
-    .tab.single { padding-right: 14px; }
-    .tab.active { color: #e4e4e8; background: #1b1b1f; }
-    .tab-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .tab { flex: 0 0 130px; width: 130px; height: 32px; display: flex; align-items: center; gap: 6px; padding: 0 6px 0 12px; font-size: 13px; color: #8a8a96; background: transparent; border-radius: 6px 6px 0 0; white-space: nowrap; cursor: pointer; }
+    .tab.active { color: #d4d4d4; background: #1e1e1e; }
+    .tab-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .tab-x { position: relative; flex: none; display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; cursor: pointer; }
     .tab-x::before { content: ''; position: absolute; inset: -8px; }
     .tab-x:hover { background: #34343c; }
     .tab-x svg, .tab-add svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-    .tab-add { flex: none; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; background: #26262c; color: #e4e4e8; cursor: pointer; }
+    .tab-add { flex: none; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px 6px 0 0; background: none; color: #d4d4d4; cursor: pointer; }
     .tab-add:hover { background: #34343c; }
     .tab-add svg { width: 14px; height: 14px; }
-    .toolbar { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: #1b1b1f; border-bottom: 1px solid #3a3a42; }
-    .nav-btn { flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 0; background: none; font-size: 20px; line-height: 1; color: #e4e4e8; }
+    .toolbar { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: transparent; border-bottom: 1px solid #444; }
+    .nav-btn { flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 0; background: none; font-size: 20px; line-height: 1; color: #d4d4d4; }
     .nav-btn:disabled { opacity: 0.35; }
-    .address { flex: 1; min-width: 0; height: 28px; padding: 0 12px; font: inherit; font-size: 13px; color: #e4e4e8; background: #202026; border: 1px solid #3a3a42; border-radius: 14px; outline: 0; }
-    @media (pointer: coarse) { .address { font-size: 16px; } }
+    .address { flex: 1; min-width: 0; height: 28px; padding: 0 10px; font: inherit; font-size: 13px; color: #d4d4d4; background: var(--s5); border: 1px solid #444; border-radius: 6px; outline: 0; }
+    .address::placeholder { font-size: 12px; color: #8a8a96; }
     .viewport { flex: 1; background: transparent; }
 
-    /* Thanh trạng thái: thấp, nằm sát trên cùng (ngang tai thỏ) */
-    .statusbar { position: fixed; top: 0; left: 0; right: 0; z-index: 20; display: flex; justify-content: flex-end; align-items: center; gap: 14px; height: var(--status-h); padding: 0 12px; font-size: 12px; color: #e4e4e8; background: #1e1e22; border-bottom: 1px solid #3a3a42; }
+    /* Thanh trạng thái: ngày nằm dưới giờ */
+    .statusbar { position: fixed; top: 0; left: 0; right: 0; z-index: 20; display: flex; justify-content: flex-end; align-items: center; gap: 14px; height: var(--status-h); padding: 0 12px; font-size: 13px; color: #e4e4e8; background: #1e1e22; border-bottom: 1px solid #3a3a42; }
     .user { display: flex; align-items: center; gap: 8px; min-width: 0; margin-right: auto; }
-    .avatar { flex: none; width: 20px; height: 20px; display: block; object-fit: cover; border: 1px solid #3a3a42; }
+    .avatar { flex: none; width: 24px; height: 24px; display: block; object-fit: cover; border: 1px solid #3a3a42; }
     .user-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .tray-icon { flex: none; width: 16px; height: 16px; display: block; }
+    .tray-icon { flex: none; width: 18px; height: 18px; display: block; }
     .tray-icon * { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
     .tray-battery { display: flex; align-items: center; gap: 3px; font-size: 12px; }
-    .tray-time { display: flex; flex-direction: row; align-items: baseline; gap: 6px; white-space: nowrap; }
+    .tray-time { display: flex; flex-direction: column; align-items: center; line-height: 1.2; text-align: center; white-space: nowrap; }
     .tray-time #date { font-size: 11px; color: #b0b0ba; }
 
-    /* Đồng hồ là màn hình chính; kéo lên ra Terminal */
+    /* Đồng hồ là màn hình chính; vuốt lên ra Terminal (sau khi nhập mật khẩu) */
     .vpager { position: fixed; inset: var(--status-h) 0 0 0; overflow: hidden; scrollbar-width: none; }
     .vpager::-webkit-scrollbar { display: none; }
     .vpage { position: relative; height: 100%; }
-    .clock-view { --dh: min(34vh, 56vw); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--dh) * 0.14); background: var(--s1); }
-    @supports (height: 1dvh) { .clock-view { --dh: min(34dvh, 56vw); } }
+    .clock-view { --dh: min(calc(var(--fh) * 0.34), 56vw); height: calc(var(--fh) - var(--status-h)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--dh) * 0.14); background: var(--s1); }
     .clock-row { display: flex; gap: calc(var(--dh) * 0.12); }
     .clock-digit { display: block; width: calc(var(--dh) * 0.6); height: var(--dh); fill: var(--clock-color, #e4e4e8); shape-rendering: geometricPrecision; }
   </style>
@@ -169,6 +169,8 @@
     </div>
   </div>
 
+  <input id="pw" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-hidden="true" tabindex="-1">
+
   <div class="modal" id="modal" hidden><div class="sheet" id="sheet"></div></div>
 
   <script>
@@ -176,14 +178,23 @@
     var vp = document.getElementById('vpager');
     var pager = document.getElementById('pager');
     var vIdx = 0; // 0 = đồng hồ (màn hình chính), 1 = File Manager / Terminal / Browser
-    var pIdx = 1; // 0 = File Manager, 1 = Terminal, 2 = Browser; kéo lên là vào Terminal trước
+    var pIdx = 1; // 0 = File Manager, 1 = Terminal, 2 = Browser; vào là Terminal trước
 
     var IMG = { jpg: 1, jpeg: 1, png: 1, gif: 1, webp: 1, bmp: 1, svg: 1 };
     var VID = { mp4: 1, webm: 1, mkv: 1, '3gp': 1, mov: 1 };
     function ext(n) { var i = n.lastIndexOf('.'); return i < 0 ? '' : n.slice(i + 1).toLowerCase(); }
     function fileUrl(p) { return 'file://' + encodeURI(p).replace(/#/g, '%23').replace(/\?/g, '%3F'); }
 
-    function vIndex() { return Math.round(vp.scrollTop / vp.clientHeight); }
+    // Vị trí trang "home" = chiều cao của trang đồng hồ (cố định, không đổi khi bàn phím hiện)
+    function homeTop() { return vp.children[1].offsetTop; }
+    function vIndex() { return vp.scrollTop > homeTop() / 2 ? 1 : 0; }
+
+    // Giữ chiều cao đầy đủ để đồng hồ không dịch chuyển khi bàn phím hiện
+    var fullH = 0;
+    function fixH() {
+      if (window.innerHeight > fullH) fullH = window.innerHeight;
+      document.documentElement.style.setProperty('--fh', fullH + 'px');
+    }
 
     // Báo cho Android vị trí vùng browser và có đang hiện không
     function syncBrowser() {
@@ -196,7 +207,7 @@
       if (axis === 'y') {
         vIdx = index;
         if (index === 1) { pIdx = 1; pager.scrollLeft = pager.clientWidth; }
-        vp.scrollTop = index * vp.clientHeight;
+        vp.scrollTop = index ? homeTop() : 0;
       } else {
         pIdx = index;
         pager.scrollLeft = index * pager.clientWidth;
@@ -205,26 +216,58 @@
     }
 
     function stay() {
-      vp.scrollTop = vIdx * vp.clientHeight;
+      fixH();
+      vp.scrollTop = vIdx ? homeTop() : 0;
       pager.scrollLeft = pIdx * pager.clientWidth;
       syncBrowser();
     }
+    fixH();
     window.addEventListener('resize', stay);
     window.addEventListener('load', stay);
     vp.addEventListener('scroll', syncBrowser);
     pager.addEventListener('scroll', syncBrowser);
 
-    // Avatar: không có nyxisos.png thì hiện hình mặc định
+    // Khóa bằng mật khẩu: vuốt lên ở đồng hồ thì bàn phím hiện ra, màn hình không hiện thêm gì
+    var pw = document.getElementById('pw');
+    function closeKb() { pw.value = ''; pw.blur(); A.kbd(false); }
+    function unlock() { closeKb(); pageTo('y', 1); }
+    function startUnlock() {
+      if (A.pwState() === 'off') { pageTo('y', 1); return; } // đã xóa mật khẩu: vào thẳng
+      pw.value = '';
+      pw.focus();
+      A.kbd(true);
+      setTimeout(function () { if (document.activeElement !== pw) pw.focus(); A.kbd(true); }, 120);
+    }
+    pw.addEventListener('input', function () {
+      if (A.pwState() === 'set' && A.pwCheck(pw.value)) unlock(); // đúng mật khẩu là vào luôn
+    });
+    pw.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      var v = pw.value;
+      if (!v) return;
+      if (A.pwState() === 'new') { A.pwSet(v); unlock(); }  // lần đầu: mật khẩu vừa nhập là mật khẩu mới
+      else if (A.pwCheck(v)) unlock();
+      else pw.value = '';                                    // sai: im lặng xóa, nhập lại
+    });
+    pw.addEventListener('blur', function () { pw.value = ''; });
+    document.getElementById('clockPage').addEventListener('click', closeKb);
+
+    // Avatar: dùng nyxisos.png trong app, không có thì tìm trong bộ nhớ máy
     (function () {
       var av = document.getElementById('avatar');
-      var FALL = 'data:image/svg+xml;utf8,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'><rect width='28' height='28' fill='#2f2f38'/><circle cx='14' cy='11' r='5' fill='#8a8a96'/><path d='M4 26c1-6 6-8 10-8s9 2 10 8z' fill='#8a8a96'/></svg>");
-      var used = false;
-      function fb() { if (!used) { used = true; av.src = FALL; } }
-      av.addEventListener('error', fb);
-      if (av.complete && av.naturalWidth === 0) fb();
+      var tried = false;
+      function onErr() {
+        if (tried) { av.style.display = 'none'; return; }
+        tried = true;
+        var p = A.findFile('nyxisos.png');
+        if (p) av.src = fileUrl(p); else av.style.display = 'none';
+      }
+      av.addEventListener('error', onErr);
+      if (av.complete && av.naturalWidth === 0) onErr();
     })();
 
-    // Menu nhỏ hiện đúng chỗ (dưới tệp vừa giữ / góc trên phải) và hộp thoại
+    // Menu nhỏ hiện đúng chỗ và hộp thoại
     var modal = document.getElementById('modal');
     var sheet = document.getElementById('sheet');
     var openedAt = 0;
@@ -250,7 +293,7 @@
       sheet.appendChild(d);
     }
     function closePopup() { if (popBg) { popBg.remove(); popBg = null; } }
-    // a = { x | right: true, top, bottom }: hiện ngay dưới bottom, hết chỗ thì hiện phía trên top
+    // a = { left | right: true, top, bottom }: hiện ngay dưới bottom, hết chỗ thì hiện phía trên top
     function popup(a, items) {
       closePopup();
       popBg = document.createElement('div');
@@ -263,7 +306,7 @@
       popBg.appendChild(p);
       document.body.appendChild(popBg);
       var w = p.offsetWidth, h = p.offsetHeight;
-      var left = a.right ? window.innerWidth - w : Math.max(4, Math.min(a.x, window.innerWidth - w - 4));
+      var left = a.right ? window.innerWidth - w : 0;
       var top = a.bottom + h > window.innerHeight ? Math.max(4, a.top - h) : a.bottom;
       p.style.left = left + 'px';
       p.style.top = top + 'px';
@@ -363,14 +406,13 @@
       setInterval(render, 1000);
     })();
 
-    // Giao diện tùy chỉnh bằng lệnh: hình nền, độ trong suốt, độ mờ, màu đồng hồ (lưu lại cho lần sau)
+    // Giao diện tùy chỉnh bằng lệnh: hình nền và màu đồng hồ (lưu lại cho lần sau)
     var UI = (function () {
       var root = document.documentElement;
       var wall = document.getElementById('wallpaper');
       function save(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
       function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
       var u = {
-        hasOpacity: function () { return load('opa') !== null; },
         wallpaper: function (p) {
           wall.textContent = '';
           wall.style.backgroundImage = 'none';
@@ -389,25 +431,13 @@
           }
           save('wp', p || '');
         },
-        opacity: function (n) { // 0 = nền đặc, 100 = nền trong suốt hoàn toàn
-          n = Math.max(0, Math.min(100, n));
-          root.style.setProperty('--bg-a', String(1 - n / 100));
-          save('opa', n);
-        },
-        blur: function (n) {
-          n = Math.max(0, Math.min(60, n));
-          root.style.setProperty('--bg-filter', n > 0 ? 'blur(' + n + 'px)' : 'none');
-          save('blur', n);
-        },
         clock: function (c) {
           root.style.setProperty('--clock-color', c);
           save('clk', c);
         }
       };
-      var wp = load('wp'), o = load('opa'), b = load('blur'), c = load('clk');
+      var wp = load('wp'), c = load('clk');
       if (wp) u.wallpaper(wp);
-      if (o !== null) u.opacity(parseFloat(o));
-      if (b !== null) u.blur(parseFloat(b));
       if (c) u.clock(c);
       return u;
     })();
@@ -425,22 +455,38 @@
       termBody.scrollTop = termBody.scrollHeight;
     }
 
+    function runPassword(op, args) {
+      var st = A.pwState();
+      if (op === 'remove') {
+        if (st !== 'set') { printTerm('Chưa có mật khẩu'); return; }
+        if (args.length !== 1) { printTerm('Cú pháp: password --remove <mật khẩu cũ>'); return; }
+        if (!A.pwCheck(args[0])) { printTerm('Sai mật khẩu'); return; }
+        A.pwClear();
+        printTerm('Đã xóa mật khẩu');
+        return;
+      }
+      if (st === 'set') { // đổi mật khẩu: cần mật khẩu cũ và mật khẩu mới
+        if (args.length !== 2) { printTerm('Cú pháp: password --set <mật khẩu cũ> <mật khẩu mới>'); return; }
+        if (!A.pwCheck(args[0])) { printTerm('Sai mật khẩu cũ'); return; }
+        A.pwSet(args[1]);
+        printTerm('Đã đổi mật khẩu');
+      } else {            // chưa có mật khẩu: chỉ cần mật khẩu mới
+        if (args.length !== 1) { printTerm('Cú pháp: password --set <mật khẩu mới>'); return; }
+        A.pwSet(args[0]);
+        printTerm('Đã đặt mật khẩu');
+      }
+    }
+
     function runCommand(input) {
       var text = input.trim();
       if (!text) return;
-      var m = /^(wallpaper|opacity|blur|clock)\s+--set\s+(.+)$/i.exec(text);
+      var m = /^(wallpaper|clock)\s+--set\s+(.+)$/i.exec(text);
       if (m) {
-        var cmd = m[1].toLowerCase();
         var arg = m[2].trim();
-        if (cmd === 'wallpaper') {
+        if (m[1].toLowerCase() === 'wallpaper') {
           var p = A.findFile(arg);
           if (!p) { printTerm('Không tìm thấy: ' + arg); return; }
           UI.wallpaper(p);
-          if (!UI.hasOpacity()) UI.opacity(50); // lần đầu đặt hình nền thì làm nền app trong suốt 50% để thấy hình
-        } else if (cmd === 'opacity' || cmd === 'blur') {
-          var n = parseFloat(arg);
-          if (isNaN(n)) { printTerm('Giá trị không hợp lệ: ' + arg); return; }
-          if (cmd === 'opacity') UI.opacity(n); else UI.blur(n);
         } else {
           var col = arg;
           if (!(window.CSS && CSS.supports('color', col)) && /^[0-9a-f]{3,8}$/i.test(col)) col = '#' + col;
@@ -450,6 +496,12 @@
         return;
       }
       if (/^wallpaper\s+--remove$/i.test(text)) { UI.wallpaper(''); return; }
+      var pm = /^password\s+--(set|change|remove)(?:\s+(.*))?$/i.exec(text);
+      if (pm) {
+        var op = pm[1].toLowerCase() === 'remove' ? 'remove' : 'set';
+        runPassword(op, (pm[2] || '').trim().split(/\s+/).filter(Boolean));
+        return;
+      }
       if (!A.launchApp(text)) printTerm('Không tìm thấy lệnh: ' + text);
     }
 
@@ -467,13 +519,14 @@
 
     printTerm('Chưa có lệnh nào.');
 
-    // Vuốt chuyển trang: ở đồng hồ vuốt lên ở đâu cũng được; còn lại phải vuốt ở thanh của app
-    // (ngang = đổi giữa File Manager / Terminal / Browser, xuống = về đồng hồ)
+    // Vuốt chuyển trang: ở đồng hồ vuốt lên ở đâu cũng được (hiện bàn phím nhập mật khẩu);
+    // còn lại phải vuốt ở thanh của app (ngang = đổi trang, xuống = về đồng hồ)
     (function () {
       var THRESH = 30;
       var valid = false;
       var done = false;
       var onBar = false;
+      var pending = false;
       var sx = 0;
       var sy = 0;
       var blocked = {};
@@ -501,6 +554,7 @@
       vp.addEventListener('touchstart', function (e) {
         valid = e.touches.length === 1;
         done = false;
+        pending = false;
         if (!valid) return;
         sx = e.touches[0].clientX;
         sy = e.touches[0].clientY;
@@ -530,17 +584,20 @@
         if (axis === 'x') {
           if (vi === 1 && onBar) pageTo('x', Math.max(0, Math.min(2, pIdx + dir)));
         } else if (vi === 0) {
-          if (dir > 0) pageTo('y', 1);
+          if (dir > 0) { pending = true; startUnlock(); }
         } else if (onBar && dir < 0) {
           pageTo('y', 0);
         }
       }, { passive: true });
 
-      vp.addEventListener('touchend', function () { valid = false; }, { passive: true });
-      vp.addEventListener('touchcancel', function () { valid = false; }, { passive: true });
+      vp.addEventListener('touchend', function () {
+        valid = false;
+        if (pending) { pending = false; if (vIndex() === 0) startUnlock(); }
+      }, { passive: true });
+      vp.addEventListener('touchcancel', function () { valid = false; pending = false; }, { passive: true });
     })();
 
-    // Browser thật: mỗi tab là một WebView của Android; nút thêm tab nằm ngay sau tab cuối
+    // Browser thật: mỗi tab là một WebView của Android; tab được lưu lại để lần sau mở lại
     (function () {
       var list = document.getElementById('tabList');
       var addr = document.getElementById('address');
@@ -550,10 +607,20 @@
       var tabs = [];
       var activeId = 0;
       var nextId = 1;
+      var ready = false;
       var X_SVG = '<svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg>';
       var PLUS_SVG = '<svg viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></svg>';
 
       function find(id) { for (var k = 0; k < tabs.length; k++) if (tabs[k].id === id) return tabs[k]; return null; }
+
+      function saveTabs() {
+        if (!ready) return;
+        var a = 0;
+        for (var k = 0; k < tabs.length; k++) if (tabs[k].id === activeId) a = k;
+        try {
+          localStorage.setItem('tabs', JSON.stringify({ a: a, t: tabs.map(function (t) { return { u: t.url, n: t.title }; }) }));
+        } catch (e) {}
+      }
 
       function toUrl(q) {
         q = q.trim();
@@ -570,7 +637,7 @@
         list.textContent = '';
         tabs.forEach(function (t) {
           var el = document.createElement('div');
-          el.className = 'tab' + (t.id === activeId ? ' active' : '') + (tabs.length === 1 ? ' single' : '');
+          el.className = 'tab' + (t.id === activeId ? ' active' : '');
           var title = document.createElement('span');
           title.className = 'tab-title';
           title.textContent = t.title || 'Tab mới';
@@ -593,7 +660,7 @@
         add.className = 'tab-add';
         add.setAttribute('aria-label', 'Thêm tab');
         add.innerHTML = PLUS_SVG;
-        add.addEventListener('click', function () { newTab(''); });
+        add.addEventListener('click', function () { newTab('', '', false); });
         list.appendChild(add);
         list.scrollLeft = keep;
         if (activeEl) {
@@ -606,6 +673,7 @@
         bBack.disabled = !(t && t.back);
         bFwd.disabled = !(t && t.fwd);
         if (t && document.activeElement !== addr) addr.value = t.url;
+        saveTabs();
       }
 
       function select(id) {
@@ -616,11 +684,11 @@
         render();
       }
 
-      function newTab(url) {
-        var t = { id: nextId++, title: '', url: url, back: false, fwd: false };
+      function newTab(url, title, quiet) {
+        var t = { id: nextId++, title: title || '', url: url || '', back: false, fwd: false, restore: !!url };
         tabs.push(t);
-        A.tabOpen(t.id, url);
-        select(t.id);
+        A.tabOpen(t.id, t.url);
+        if (!quiet) select(t.id);
       }
 
       function closeTab(id) {
@@ -637,6 +705,8 @@
         var t = find(s.id);
         if (!t) return;
         var blank = !s.url || s.url === 'about:blank';
+        if (blank && t.restore) return; // tab khôi phục: bỏ qua trạng thái trắng lúc mới mở
+        if (!blank) t.restore = false;
         t.url = blank ? '' : s.url;
         t.title = s.title && !blank ? s.title : (blank ? '' : s.url);
         t.back = s.back;
@@ -656,7 +726,17 @@
       bFwd.addEventListener('click', function () { A.tabNav(activeId, 'forward'); });
       bReload.addEventListener('click', function () { A.tabNav(activeId, 'reload'); });
 
-      newTab('');
+      // Khôi phục các tab đã lưu (mở app lại hoặc hệ thống đã đóng app để giải phóng RAM)
+      var saved = null;
+      try { saved = JSON.parse(localStorage.getItem('tabs') || 'null'); } catch (e) {}
+      if (saved && saved.t && saved.t.length) {
+        saved.t.forEach(function (s) { newTab(s.u || '', s.n || '', true); });
+        ready = true;
+        select(tabs[Math.max(0, Math.min(saved.a | 0, tabs.length - 1))].id);
+      } else {
+        ready = true;
+        newTab('', '', false);
+      }
     })();
 
     // File Manager: chạm 1 lần = chọn, chạm 2 lần = mở (hiện ở khung dưới), giữ = menu ngay dưới mục, ⋮ = menu góc trên phải
@@ -779,7 +859,7 @@
           clearTimeout(timer);
           timer = setTimeout(function () {
             timer = null; long = true;
-            itemMenu(it, p, el.getBoundingClientRect(), px);
+            itemMenu(it, p, el.getBoundingClientRect());
           }, 500);
         });
         el.addEventListener('pointermove', function (e) {
@@ -872,9 +952,9 @@
         return a;
       }
 
-      // Giữ vào mục nào thì menu hiện ngay dưới mục đó
-      function itemMenu(it, p, rect, x) {
-        var a = { x: x - 20, top: rect.top, bottom: rect.bottom };
+      // Giữ vào mục nào thì menu hiện ngay dưới mục đó, sát cạnh trái
+      function itemMenu(it, p, rect) {
+        var a = { left: true, top: rect.top, bottom: rect.bottom };
         if (multi) {
           if (!sel[p]) { sel[p] = 1; rerender(); }
           var ps = selPaths();
@@ -930,9 +1010,10 @@
       render();
     })();
 
-    // Nút Home: về đồng hồ. Nút Back: đóng menu / thoát đa chọn / lên thư mục / về đồng hồ
-    window.onHome = function () { closePopup(); closeModal(); pageTo('y', 0); };
+    // Nút Home: về đồng hồ (khóa lại). Nút Back: đóng bàn phím / menu / thoát đa chọn / lên thư mục / về đồng hồ
+    window.onHome = function () { closeKb(); closePopup(); closeModal(); pageTo('y', 0); };
     window.onBackKey = function () {
+      if (document.activeElement === pw) { closeKb(); return; }
       if (popBg) { closePopup(); return; }
       if (!modal.hidden) { closeModal(); return; }
       if (vIndex() !== 1) return;
