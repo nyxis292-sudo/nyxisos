@@ -8,6 +8,7 @@ import android.app.role.RoleManager;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -40,6 +41,7 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -49,6 +51,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
+import java.util.zip.ZipOutputStream;
 
 public class MainActivity extends Activity {
     static final int REQ_ROLE = 11, REQ_PERM = 12;
@@ -58,7 +61,10 @@ public class MainActivity extends Activity {
     final Map<Integer, WebView> tabs = new HashMap<>();
     int cur = -1;
     float density;
+    float safeTop = 0; // chiều cao tai thỏ (dp), giao diện tự cộng vào thanh trên
     SharedPreferences prefs;
+    View customView;
+    WebChromeClient.CustomViewCallback customCb;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -72,18 +78,16 @@ public class MainActivity extends Activity {
         }
         root = new FrameLayout(this);
         root.setBackgroundColor(0xFF121214);
-        // Chừa chỗ cho tai thỏ và bàn phím
+        // Tràn viền: chỉ chừa chỗ cho bàn phím; tai thỏ báo cho giao diện qua biến --safe-top
         root.setOnApplyWindowInsetsListener((v, ins) -> {
-            int l = 0, t = 0, r = 0;
+            int t = 0;
             if (Build.VERSION.SDK_INT >= 28) {
                 DisplayCutout c = ins.getDisplayCutout();
-                if (c != null) {
-                    l = c.getSafeInsetLeft();
-                    t = c.getSafeInsetTop();
-                    r = c.getSafeInsetRight();
-                }
+                if (c != null) t = c.getSafeInsetTop();
             }
-            v.setPadding(l, t, r, ins.getSystemWindowInsetBottom());
+            safeTop = t / density;
+            applySafeTop();
+            v.setPadding(0, 0, 0, ins.getSystemWindowInsetBottom());
             return ins;
         });
 
@@ -100,7 +104,12 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         ui.setOverScrollMode(View.OVER_SCROLL_NEVER);
         ui.addJavascriptInterface(new Bridge(), "Android");
-        ui.setWebViewClient(new WebViewClient());
+        ui.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView v, String u) {
+                applySafeTop();
+            }
+        });
         root.addView(ui, new FrameLayout.LayoutParams(-1, -1));
 
         box = new FrameLayout(this);
@@ -110,6 +119,13 @@ public class MainActivity extends Activity {
         setContentView(root);
         hideBars();
         ui.loadUrl("file:///android_asset/index.html");
+    }
+
+    void applySafeTop() {
+        if (ui != null) {
+            ui.evaluateJavascript("document.documentElement.style.setProperty('--safe-top','" + safeTop
+                    + "px');window.stay&&stay()", null);
+        }
     }
 
     void hideBars() {
@@ -141,12 +157,26 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (customView != null) {
+            hideCustom();
+            return;
+        }
         WebView w = tabs.get(cur);
         if (box.getVisibility() == View.VISIBLE && w != null && w.canGoBack()) {
             w.goBack();
             return;
         }
         ui.evaluateJavascript("window.onBackKey&&onBackKey()", null);
+    }
+
+    // Thoát toàn màn hình video: về lại chiều dọc
+    void hideCustom() {
+        if (customView == null) return;
+        root.removeView(customView);
+        customView = null;
+        if (customCb != null) customCb.onCustomViewHidden();
+        customCb = null;
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
     }
 
     // ---- Quyền ----
@@ -260,6 +290,30 @@ public class MainActivity extends Activity {
             public void onReceivedTitle(WebView v, String t) {
                 push(id, v);
             }
+
+            // Phóng to video (YouTube...): phủ toàn màn hình và xoay ngang
+            @Override
+            public void onShowCustomView(View v, CustomViewCallback cb) {
+                if (customView != null) {
+                    cb.onCustomViewHidden();
+                    return;
+                }
+                customView = v;
+                customCb = cb;
+                v.setBackgroundColor(0xFF000000);
+                root.addView(v, new FrameLayout.LayoutParams(-1, -1));
+                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+            }
+
+            @Override
+            public void onHideCustomView() {
+                hideCustom();
+            }
+
+            @Override
+            public Bitmap getDefaultVideoPoster() {
+                return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+            }
         });
         w.setDownloadListener((url, ua, cd, mime, len) -> download(url, ua, cd, mime));
         return w;
@@ -311,11 +365,15 @@ public class MainActivity extends Activity {
         }
     }
 
+    static void pipe(InputStream in, OutputStream out) throws IOException {
+        byte[] b = new byte[65536];
+        int r;
+        while ((r = in.read(b)) != -1) out.write(b, 0, r);
+    }
+
     void copy(PackageInstaller.Session s, String name, InputStream in, long size) throws IOException {
         try (OutputStream out = s.openWrite(name, 0, size)) {
-            byte[] b = new byte[65536];
-            int r;
-            while ((r = in.read(b)) != -1) out.write(b, 0, r);
+            pipe(in, out);
             s.fsync(out);
         }
     }
@@ -361,6 +419,135 @@ public class MainActivity extends Activity {
         return s == null ? "" : s.toLowerCase().replaceAll("\\s+", "");
     }
 
+    // ---- Thao tác file: tạo, xóa, đổi tên, chép, cắt, nén, giải nén ----
+    static File[] files(JSONArray a) throws Exception {
+        File[] r = new File[a.length()];
+        for (int i = 0; i < r.length; i++) r[i] = new File(a.getString(i));
+        return r;
+    }
+
+    // Trùng tên thì thêm " (1)", " (2)"...
+    static File unique(File dir, String name) {
+        File f = new File(dir, name);
+        if (!f.exists()) return f;
+        int d = name.lastIndexOf('.');
+        String base = d > 0 ? name.substring(0, d) : name;
+        String ext = d > 0 ? name.substring(d) : "";
+        for (int i = 1; ; i++) {
+            f = new File(dir, base + " (" + i + ")" + ext);
+            if (!f.exists()) return f;
+        }
+    }
+
+    static void deleteRec(File f) throws IOException {
+        if (f.isDirectory()) {
+            File[] c = f.listFiles();
+            if (c != null) for (File x : c) deleteRec(x);
+        }
+        if (!f.delete() && f.exists()) throw new IOException("Không xóa được " + f.getName());
+    }
+
+    static void copyRec(File s, File t) throws IOException {
+        if (s.isDirectory()) {
+            t.mkdirs();
+            File[] c = s.listFiles();
+            if (c != null) for (File x : c) copyRec(x, new File(t, x.getName()));
+        } else {
+            try (InputStream in = new FileInputStream(s); OutputStream out = new FileOutputStream(t)) {
+                pipe(in, out);
+            }
+        }
+    }
+
+    static void addZip(ZipOutputStream z, File f, String name, File skip) throws IOException {
+        if (f.getCanonicalFile().equals(skip)) return;
+        if (f.isDirectory()) {
+            z.putNextEntry(new ZipEntry(name + "/"));
+            z.closeEntry();
+            File[] c = f.listFiles();
+            if (c != null) for (File x : c) addZip(z, x, name + "/" + x.getName(), skip);
+        } else {
+            z.putNextEntry(new ZipEntry(name));
+            try (InputStream in = new FileInputStream(f)) {
+                pipe(in, z);
+            }
+            z.closeEntry();
+        }
+    }
+
+    static void unzip(File zip, File dest) throws IOException {
+        String base = dest.getCanonicalPath() + File.separator;
+        try (ZipFile z = new ZipFile(zip)) {
+            Enumeration<? extends ZipEntry> en = z.entries();
+            while (en.hasMoreElements()) {
+                ZipEntry e = en.nextElement();
+                File t = new File(dest, e.getName());
+                if (!t.getCanonicalPath().startsWith(base)) throw new IOException("Đường dẫn không hợp lệ trong file nén");
+                if (e.isDirectory()) {
+                    t.mkdirs();
+                    continue;
+                }
+                t.getParentFile().mkdirs();
+                try (InputStream in = z.getInputStream(e); OutputStream out = new FileOutputStream(t)) {
+                    pipe(in, out);
+                }
+            }
+        }
+    }
+
+    void fsRun(JSONObject o) throws Exception {
+        String op = o.getString("op");
+        if (op.equals("mkdir")) {
+            File f = new File(o.getString("path"));
+            if (f.exists()) throw new IOException("Tên đã tồn tại");
+            if (!f.mkdirs()) throw new IOException("Không tạo được thư mục");
+        } else if (op.equals("touch")) {
+            File f = new File(o.getString("path"));
+            if (f.exists()) throw new IOException("Tên đã tồn tại");
+            if (!f.createNewFile()) throw new IOException("Không tạo được tập tin");
+        } else if (op.equals("newzip")) {
+            File f = new File(o.getString("path"));
+            if (f.exists()) throw new IOException("Tên đã tồn tại");
+            try (FileOutputStream out = new FileOutputStream(f)) {
+                // File zip rỗng hợp lệ (chỉ có phần kết thúc)
+                out.write(new byte[]{0x50, 0x4B, 5, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0});
+            }
+        } else if (op.equals("delete")) {
+            for (File f : files(o.getJSONArray("src"))) deleteRec(f);
+        } else if (op.equals("rename")) {
+            File f = new File(o.getString("path"));
+            File t = new File(f.getParentFile(), o.getString("name"));
+            if (t.exists()) throw new IOException("Tên đã tồn tại");
+            if (!f.renameTo(t)) throw new IOException("Không đổi tên được");
+        } else if (op.equals("copy") || op.equals("move")) {
+            File d = new File(o.getString("dst"));
+            boolean mv = op.equals("move");
+            for (File s : files(o.getJSONArray("src"))) {
+                if (mv && d.getCanonicalFile().equals(s.getCanonicalFile().getParentFile())) continue;
+                File t = unique(d, s.getName());
+                if (s.isDirectory() && t.getCanonicalPath().startsWith(s.getCanonicalPath() + File.separator)) {
+                    throw new IOException("Không thể chép thư mục vào chính nó");
+                }
+                if (mv) {
+                    if (!s.renameTo(t)) {
+                        copyRec(s, t);
+                        deleteRec(s);
+                    }
+                } else {
+                    copyRec(s, t);
+                }
+            }
+        } else if (op.equals("zip")) {
+            File z = unique(new File(o.getString("dir")), o.getString("name"));
+            File skip = z.getCanonicalFile();
+            try (ZipOutputStream out = new ZipOutputStream(new FileOutputStream(z))) {
+                for (File s : files(o.getJSONArray("src"))) addZip(out, s, s.getName(), skip);
+            }
+        } else if (op.equals("unzip")) {
+            unzip(new File(o.getString("zip")), new File(o.getString("dir")));
+        }
+    }
+
     // ---- Cầu nối cho giao diện HTML ----
     class Bridge {
         @JavascriptInterface
@@ -376,6 +563,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void askStorage() {
             runOnUiThread(() -> requestStorage());
+        }
+
+        @JavascriptInterface
+        public void msg(String m) {
+            MainActivity.this.toast(m);
         }
 
         @JavascriptInterface
@@ -411,6 +603,25 @@ public class MainActivity extends Activity {
             }
         }
 
+        // Chạy thao tác file ở luồng riêng, xong thì gọi lại window.onFs(id, ok, msg)
+        @JavascriptInterface
+        public void fs(String json, int cb) {
+            new Thread(() -> {
+                boolean ok = true;
+                String m = "";
+                try {
+                    fsRun(new JSONObject(json));
+                } catch (Exception e) {
+                    ok = false;
+                    m = String.valueOf(e.getMessage());
+                }
+                final boolean fok = ok;
+                final String fm = m;
+                runOnUiThread(() -> ui.evaluateJavascript(
+                        "window.onFs&&onFs(" + cb + "," + fok + "," + JSONObject.quote(fm) + ")", null));
+            }).start();
+        }
+
         @JavascriptInterface
         public void open(String path) {
             runOnUiThread(() -> openFile(path));
@@ -420,7 +631,7 @@ public class MainActivity extends Activity {
         public void install(String path) {
             if (!getPackageManager().canRequestPackageInstalls()) {
                 runOnUiThread(() -> {
-                    toast("Hãy bật cho phép cài ứng dụng, rồi quay lại bấm Cài đặt lần nữa");
+                    MainActivity.this.toast("Hãy bật cho phép cài ứng dụng, rồi quay lại bấm Cài đặt lần nữa");
                     startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                             Uri.parse("package:" + getPackageName())));
                 });
@@ -429,7 +640,7 @@ public class MainActivity extends Activity {
             try {
                 doInstall(path);
             } catch (Exception e) {
-                toast("Lỗi cài đặt: " + e.getMessage());
+                MainActivity.this.toast("Lỗi cài đặt: " + e.getMessage());
             }
         }
 
@@ -534,4 +745,4 @@ public class MainActivity extends Activity {
             });
         }
     }
-}
+        }
