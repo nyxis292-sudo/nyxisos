@@ -5,6 +5,8 @@ import android.app.Activity;
 import android.app.DownloadManager;
 import android.app.PendingIntent;
 import android.app.role.RoleManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
@@ -20,6 +22,7 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.provider.Settings;
 import android.view.DisplayCutout;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
@@ -64,10 +67,20 @@ public class MainActivity extends Activity {
     final Map<Integer, WebView> tabs = new HashMap<>();
     int cur = -1;
     float density;
-    float safeTop = 0; // chiều cao tai thỏ (dp), giao diện tự dùng làm chiều cao thanh trên
+    float safeTop = 0; // chiều cao tai thỏ (dp)
     SharedPreferences prefs;
     View customView;
     WebChromeClient.CustomViewCallback customCb;
+    // Khóa: bật khi mở app và mỗi khi tắt màn hình; tắt khi nhập đúng mật khẩu
+    volatile boolean locked = true;
+
+    final BroadcastReceiver screenRx = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context c, Intent i) {
+            locked = true;
+            if (ui != null) ui.evaluateJavascript("window.onScreenOff&&onScreenOff()", null);
+        }
+    };
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -79,6 +92,10 @@ public class MainActivity extends Activity {
             getWindow().getAttributes().layoutInDisplayCutoutMode =
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         }
+        IntentFilter sf = new IntentFilter(Intent.ACTION_SCREEN_OFF);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(screenRx, sf, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(screenRx, sf);
+
         root = new FrameLayout(this);
         root.setBackgroundColor(0xFF121214);
         // Tràn viền: chỉ chừa chỗ cho bàn phím; tai thỏ báo cho giao diện qua biến --safe-top
@@ -124,6 +141,15 @@ public class MainActivity extends Activity {
         setContentView(root);
         hideBars();
         ui.loadUrl("file:///android_asset/index.html");
+    }
+
+    @Override
+    protected void onDestroy() {
+        try {
+            unregisterReceiver(screenRx);
+        } catch (Exception e) {
+        }
+        super.onDestroy();
     }
 
     void applySafeTop() {
@@ -611,6 +637,18 @@ public class MainActivity extends Activity {
             prefs.edit().remove("pw").putBoolean("pwoff", true).apply();
         }
 
+        // Trạng thái khóa: bật khi mở app và khi tắt màn hình; vuốt xuống ở đồng hồ cũng khóa nhanh
+        @JavascriptInterface
+        public boolean isLocked() {
+            return locked;
+        }
+
+        @JavascriptInterface
+        public void setLocked(boolean v) {
+            locked = v;
+            if (v) runOnUiThread(() -> ui.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS));
+        }
+
         // Bật / tắt bàn phím
         @JavascriptInterface
         public void kbd(boolean show) {
@@ -750,6 +788,7 @@ public class MainActivity extends Activity {
             return true;
         }
 
+        // Trả về "57|1": phần trăm pin và có đang sạc không (1 = đang sạc)
         @JavascriptInterface
         public String battery() {
             Intent b = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
@@ -758,7 +797,7 @@ public class MainActivity extends Activity {
             int sc = b.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
             int st = b.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
             boolean ch = st == BatteryManager.BATTERY_STATUS_CHARGING || st == BatteryManager.BATTERY_STATUS_FULL;
-            return (lv * 100 / sc) + "%" + (ch ? " ⚡" : "");
+            return (lv * 100 / sc) + "|" + (ch ? "1" : "0");
         }
 
         // Vùng viewport của browser (đơn vị CSS px) và có đang hiện không
@@ -826,4 +865,4 @@ public class MainActivity extends Activity {
             });
         }
     }
-    }
+                }
