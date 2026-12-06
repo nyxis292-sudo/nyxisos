@@ -11,15 +11,16 @@
     :root {
       color-scheme: dark;
       --safe-top: 0px; /* Android điền chiều cao tai thỏ vào đây */
-      --status-h: calc(44px + var(--safe-top));
-      --bg-a: 1;
-      --bg-filter: none;
+      --status-h: max(var(--safe-top), 28px);
+      --bg-a: 1;          /* độ đặc của nền app (1 = đặc, 0 = trong suốt) */
+      --bg-filter: none;  /* độ mờ nền app */
       --s1: rgba(27, 27, 31, var(--bg-a));
       --s3: rgba(30, 30, 30, var(--bg-a));
       --s5: rgba(15, 15, 16, var(--bg-a));
       --s6: rgba(22, 22, 26, var(--bg-a));
     }
-    .wallpaper { position: fixed; inset: 0; z-index: -1; pointer-events: none; background-position: center; background-size: cover; background-repeat: no-repeat; }
+    .wallpaper { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background-position: center; background-size: cover; background-repeat: no-repeat; }
+    .wallpaper video { display: block; width: 100%; height: 100%; object-fit: cover; }
     .page, .clock-view { -webkit-backdrop-filter: var(--bg-filter); backdrop-filter: var(--bg-filter); }
     html, body { height: 100%; margin: 0; overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: pan-x pan-y; -webkit-tap-highlight-color: transparent; }
     body { background: #121214; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -31,10 +32,11 @@
 
     /* File manager */
     .filemanager { height: 100%; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--s1); }
-    .fm-bar { display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 8px 0 14px; font-size: 13px; color: #e4e4e8; background: #26262c; }
+    .fm-bar { display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 0 0 14px; font-size: 13px; color: #e4e4e8; background: #26262c; }
     .fm-btn { height: 26px; padding: 0 12px; border: 1px solid #3a3a42; border-radius: 0; background: #2a2a31; color: #e4e4e8; font: inherit; font-size: 13px; cursor: pointer; }
     .fm-btn:hover { background: #34343c; }
-    .fm-dots { width: 32px; padding: 0; font-size: 18px; line-height: 1; }
+    .fm-dots { width: 40px; height: 36px; padding: 0; border: 0; background: none; font-size: 20px; line-height: 1; }
+    .fm-dots:hover { background: none; }
     .fm-path { display: flex; align-items: center; min-height: 28px; margin: 6px 8px; padding: 4px 10px; font-size: 13px; color: #b0b0ba; background: #202026; border: 1px solid #3a3a42; word-break: break-all; }
     .fm-list { flex: 1 1 0; min-height: 0; overflow: auto; border-top: 1px solid #3a3a42; }
     .fm-view { flex: 1 1 0; min-height: 0; margin: 0; padding: 10px 12px; overflow: auto; border-top: 1px solid #3a3a42; background: var(--s6); font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; line-height: 1.5; color: #d4d4d4; white-space: pre-wrap; word-break: break-word; }
@@ -47,8 +49,11 @@
     .fm-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 16px 12px; font-size: 13px; color: #8a8a96; }
     .fm-view img, .fm-view video { display: block; max-width: 100%; max-height: 40vh; margin: 0 auto; }
 
-    /* Menu / hộp thoại */
-    .modal { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0, 0, 0, 0.6); }
+    /* Menu nhỏ hiện đúng chỗ + hộp thoại */
+    .pop-bg { position: fixed; inset: 0; z-index: 59; }
+    .popup { position: fixed; z-index: 60; min-width: 170px; background: #26262c; border: 1px solid #3a3a42; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5); }
+    .popup .sheet-btn { height: 40px; }
+    .modal { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0, 0, 0, 0.6); }
     .modal[hidden] { display: none; }
     .sheet { width: 100%; max-width: 320px; max-height: 80%; overflow: auto; background: #26262c; border: 1px solid #3a3a42; }
     .sheet-title { padding: 12px 14px; font-size: 13px; color: #b0b0ba; border-bottom: 1px solid #3a3a42; word-break: break-all; }
@@ -86,22 +91,22 @@
     .tab-add:hover { background: #34343c; }
     .tab-add svg { width: 14px; height: 14px; }
     .toolbar { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: #1b1b1f; border-bottom: 1px solid #3a3a42; }
-    .nav-btn { flex: none; width: 28px; height: 28px; border: 1px solid #3a3a42; border-radius: 0; background: #2a2a31; font-size: 16px; line-height: 1; color: #b0b0ba; }
-    .nav-btn:disabled { opacity: 0.4; }
-    .address { flex: 1; min-width: 0; height: 28px; padding: 0 10px; font: inherit; font-size: 13px; color: #e4e4e8; background: #202026; border: 1px solid #3a3a42; border-radius: 0; outline: 0; }
+    .nav-btn { flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 0; background: none; font-size: 20px; line-height: 1; color: #e4e4e8; }
+    .nav-btn:disabled { opacity: 0.35; }
+    .address { flex: 1; min-width: 0; height: 28px; padding: 0 12px; font: inherit; font-size: 13px; color: #e4e4e8; background: #202026; border: 1px solid #3a3a42; border-radius: 14px; outline: 0; }
     @media (pointer: coarse) { .address { font-size: 16px; } }
     .viewport { flex: 1; background: transparent; }
 
-    /* Thanh trạng thái: nền phủ cả tai thỏ, nội dung nằm dưới tai thỏ */
-    .statusbar { position: fixed; top: 0; left: 0; right: 0; z-index: 20; display: flex; justify-content: flex-end; align-items: center; gap: 16px; height: var(--status-h); padding: var(--safe-top) 14px 0; font-size: 13px; color: #e4e4e8; background: #1e1e22; border-bottom: 1px solid #3a3a42; }
-    .user { display: flex; align-items: center; gap: 10px; min-width: 0; margin-right: auto; }
-    .avatar { flex: none; width: 28px; height: 28px; display: block; object-fit: cover; border: 1px solid #3a3a42; }
+    /* Thanh trạng thái: thấp, nằm sát trên cùng (ngang tai thỏ) */
+    .statusbar { position: fixed; top: 0; left: 0; right: 0; z-index: 20; display: flex; justify-content: flex-end; align-items: center; gap: 14px; height: var(--status-h); padding: 0 12px; font-size: 12px; color: #e4e4e8; background: #1e1e22; border-bottom: 1px solid #3a3a42; }
+    .user { display: flex; align-items: center; gap: 8px; min-width: 0; margin-right: auto; }
+    .avatar { flex: none; width: 20px; height: 20px; display: block; object-fit: cover; border: 1px solid #3a3a42; }
     .user-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .tray-icon { flex: none; width: 20px; height: 20px; display: block; }
+    .tray-icon { flex: none; width: 16px; height: 16px; display: block; }
     .tray-icon * { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-    .tray-battery { display: flex; align-items: center; gap: 4px; font-size: 12px; }
-    .tray-time { display: flex; flex-direction: column; align-items: center; line-height: 1.25; text-align: center; white-space: nowrap; }
-    .tray-time #date { font-size: 12px; color: #b0b0ba; }
+    .tray-battery { display: flex; align-items: center; gap: 3px; font-size: 12px; }
+    .tray-time { display: flex; flex-direction: row; align-items: baseline; gap: 6px; white-space: nowrap; }
+    .tray-time #date { font-size: 11px; color: #b0b0ba; }
 
     /* Đồng hồ là màn hình chính; kéo lên ra Terminal */
     .vpager { position: fixed; inset: var(--status-h) 0 0 0; overflow: hidden; scrollbar-width: none; }
@@ -118,7 +123,7 @@
   <div class="wallpaper" id="wallpaper"></div>
 
   <header class="statusbar">
-    <div class="user"><img class="avatar" alt="" src="nyxisos.png" onerror="this.style.display='none'"><span class="user-name">𝗻𝘆𝘅𝗶𝘀 𝗚𝗿𝗮𝘁𝗶𝗮</span></div>
+    <div class="user"><img class="avatar" id="avatar" alt="" src="nyxisos.png"><span class="user-name">𝗻𝘆𝘅𝗶𝘀 𝗚𝗿𝗮𝘁𝗶𝗮</span></div>
     <span class="tray-battery"><svg class="tray-icon" viewBox="0 0 20 20" aria-label="Pin"><rect x="2" y="6" width="14" height="8"/><path d="M18 9v2"/></svg><span id="battery">--</span></span>
     <svg class="tray-icon" viewBox="0 0 20 20" aria-label="Hiện thêm"><path d="M5 12l5-5 5 5"/></svg>
     <div class="tray-time"><span id="clock">--:--</span><span id="date">--/--/--</span></div>
@@ -133,7 +138,7 @@
       <div class="pager" id="pager">
         <div class="page">
           <section class="filemanager">
-            <div class="fm-bar"><span id="fmTitle">File Manager</span><button class="fm-btn fm-dots" id="fmMenu" type="button" aria-label="Menu">⋮</button></div>
+            <div class="fm-bar appbar"><span id="fmTitle">File Manager</span><button class="fm-btn fm-dots" id="fmMenu" type="button" aria-label="Menu">⋮</button></div>
             <div class="fm-path" id="fmPath"></div>
             <div class="fm-list" id="fmList"></div>
             <div class="fm-view" id="fmView"></div>
@@ -141,7 +146,7 @@
         </div>
         <div class="page">
           <section class="terminal">
-            <div class="term-bar">Terminal</div>
+            <div class="term-bar appbar">Terminal</div>
             <textarea class="term-code" id="termCode" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Viết lệnh"></textarea>
             <div class="term-body" id="termBody">
               <div id="termHistory"></div>
@@ -150,8 +155,8 @@
         </div>
         <div class="page">
           <main class="browser" id="browser">
-            <div class="tabs"><div class="tab-list" id="tabList"></div></div>
-            <div class="toolbar">
+            <div class="tabs appbar"><div class="tab-list" id="tabList"></div></div>
+            <div class="toolbar appbar">
               <button class="nav-btn" id="navBack" type="button" aria-label="Quay lại">‹</button>
               <button class="nav-btn" id="navFwd" type="button" aria-label="Tiến tới">›</button>
               <button class="nav-btn" id="navReload" type="button" aria-label="Tải lại">↻</button>
@@ -172,6 +177,11 @@
     var pager = document.getElementById('pager');
     var vIdx = 0; // 0 = đồng hồ (màn hình chính), 1 = File Manager / Terminal / Browser
     var pIdx = 1; // 0 = File Manager, 1 = Terminal, 2 = Browser; kéo lên là vào Terminal trước
+
+    var IMG = { jpg: 1, jpeg: 1, png: 1, gif: 1, webp: 1, bmp: 1, svg: 1 };
+    var VID = { mp4: 1, webm: 1, mkv: 1, '3gp': 1, mov: 1 };
+    function ext(n) { var i = n.lastIndexOf('.'); return i < 0 ? '' : n.slice(i + 1).toLowerCase(); }
+    function fileUrl(p) { return 'file://' + encodeURI(p).replace(/#/g, '%23').replace(/\?/g, '%3F'); }
 
     function vIndex() { return Math.round(vp.scrollTop / vp.clientHeight); }
 
@@ -204,10 +214,22 @@
     vp.addEventListener('scroll', syncBrowser);
     pager.addEventListener('scroll', syncBrowser);
 
-    // Menu / hộp thoại dùng chung
+    // Avatar: không có nyxisos.png thì hiện hình mặc định
+    (function () {
+      var av = document.getElementById('avatar');
+      var FALL = 'data:image/svg+xml;utf8,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'><rect width='28' height='28' fill='#2f2f38'/><circle cx='14' cy='11' r='5' fill='#8a8a96'/><path d='M4 26c1-6 6-8 10-8s9 2 10 8z' fill='#8a8a96'/></svg>");
+      var used = false;
+      function fb() { if (!used) { used = true; av.src = FALL; } }
+      av.addEventListener('error', fb);
+      if (av.complete && av.naturalWidth === 0) fb();
+    })();
+
+    // Menu nhỏ hiện đúng chỗ (dưới tệp vừa giữ / góc trên phải) và hộp thoại
     var modal = document.getElementById('modal');
     var sheet = document.getElementById('sheet');
     var openedAt = 0;
+    var popBg = null;
+    var popAt = 0;
     function openModal() { modal.hidden = false; openedAt = Date.now(); }
     function closeModal() { modal.hidden = true; sheet.textContent = ''; }
     modal.addEventListener('click', function (e) {
@@ -227,13 +249,28 @@
       d.textContent = t;
       sheet.appendChild(d);
     }
-    function showMenu(titleText, items) {
-      sheet.textContent = '';
-      if (titleText) sheetTitle(titleText);
+    function closePopup() { if (popBg) { popBg.remove(); popBg = null; } }
+    // a = { x | right: true, top, bottom }: hiện ngay dưới bottom, hết chỗ thì hiện phía trên top
+    function popup(a, items) {
+      closePopup();
+      popBg = document.createElement('div');
+      popBg.className = 'pop-bg';
+      var p = document.createElement('div');
+      p.className = 'popup';
       items.forEach(function (m) {
-        sheet.appendChild(sheetBtn(m.label, function () { closeModal(); m.fn(); }, m.danger));
+        p.appendChild(sheetBtn(m.label, function () { closePopup(); m.fn(); }, m.danger));
       });
-      openModal();
+      popBg.appendChild(p);
+      document.body.appendChild(popBg);
+      var w = p.offsetWidth, h = p.offsetHeight;
+      var left = a.right ? window.innerWidth - w : Math.max(4, Math.min(a.x, window.innerWidth - w - 4));
+      var top = a.bottom + h > window.innerHeight ? Math.max(4, a.top - h) : a.bottom;
+      p.style.left = left + 'px';
+      p.style.top = top + 'px';
+      popAt = Date.now();
+      popBg.addEventListener('click', function (e) {
+        if (e.target === popBg && Date.now() - popAt > 400) closePopup();
+      });
     }
     function askName(titleText, initial, ok) {
       sheet.textContent = '';
@@ -326,6 +363,55 @@
       setInterval(render, 1000);
     })();
 
+    // Giao diện tùy chỉnh bằng lệnh: hình nền, độ trong suốt, độ mờ, màu đồng hồ (lưu lại cho lần sau)
+    var UI = (function () {
+      var root = document.documentElement;
+      var wall = document.getElementById('wallpaper');
+      function save(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+      function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+      var u = {
+        hasOpacity: function () { return load('opa') !== null; },
+        wallpaper: function (p) {
+          wall.textContent = '';
+          wall.style.backgroundImage = 'none';
+          if (p) {
+            if (VID[ext(p)]) {
+              var v = document.createElement('video');
+              v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true;
+              v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+              v.src = fileUrl(p);
+              wall.appendChild(v);
+              var pr = v.play();
+              if (pr && pr.catch) pr.catch(function () {});
+            } else {
+              wall.style.backgroundImage = 'url("' + fileUrl(p) + '")';
+            }
+          }
+          save('wp', p || '');
+        },
+        opacity: function (n) { // 0 = nền đặc, 100 = nền trong suốt hoàn toàn
+          n = Math.max(0, Math.min(100, n));
+          root.style.setProperty('--bg-a', String(1 - n / 100));
+          save('opa', n);
+        },
+        blur: function (n) {
+          n = Math.max(0, Math.min(60, n));
+          root.style.setProperty('--bg-filter', n > 0 ? 'blur(' + n + 'px)' : 'none');
+          save('blur', n);
+        },
+        clock: function (c) {
+          root.style.setProperty('--clock-color', c);
+          save('clk', c);
+        }
+      };
+      var wp = load('wp'), o = load('opa'), b = load('blur'), c = load('clk');
+      if (wp) u.wallpaper(wp);
+      if (o !== null) u.opacity(parseFloat(o));
+      if (b !== null) u.blur(parseFloat(b));
+      if (c) u.clock(c);
+      return u;
+    })();
+
     // Terminal: gõ tên ứng dụng rồi Enter để mở; dòng vừa gõ sẽ biến mất
     var termBody = document.getElementById('termBody');
     var termHistory = document.getElementById('termHistory');
@@ -342,6 +428,28 @@
     function runCommand(input) {
       var text = input.trim();
       if (!text) return;
+      var m = /^(wallpaper|opacity|blur|clock)\s+--set\s+(.+)$/i.exec(text);
+      if (m) {
+        var cmd = m[1].toLowerCase();
+        var arg = m[2].trim();
+        if (cmd === 'wallpaper') {
+          var p = A.findFile(arg);
+          if (!p) { printTerm('Không tìm thấy: ' + arg); return; }
+          UI.wallpaper(p);
+          if (!UI.hasOpacity()) UI.opacity(50); // lần đầu đặt hình nền thì làm nền app trong suốt 50% để thấy hình
+        } else if (cmd === 'opacity' || cmd === 'blur') {
+          var n = parseFloat(arg);
+          if (isNaN(n)) { printTerm('Giá trị không hợp lệ: ' + arg); return; }
+          if (cmd === 'opacity') UI.opacity(n); else UI.blur(n);
+        } else {
+          var col = arg;
+          if (!(window.CSS && CSS.supports('color', col)) && /^[0-9a-f]{3,8}$/i.test(col)) col = '#' + col;
+          if (!(window.CSS && CSS.supports('color', col))) { printTerm('Màu không hợp lệ: ' + arg); return; }
+          UI.clock(col);
+        }
+        return;
+      }
+      if (/^wallpaper\s+--remove$/i.test(text)) { UI.wallpaper(''); return; }
       if (!A.launchApp(text)) printTerm('Không tìm thấy lệnh: ' + text);
     }
 
@@ -359,16 +467,18 @@
 
     printTerm('Chưa có lệnh nào.');
 
-    // Vuốt trái/phải/lên/xuống: vừa vượt ngưỡng là sang luôn
+    // Vuốt chuyển trang: ở đồng hồ vuốt lên ở đâu cũng được; còn lại phải vuốt ở thanh của app
+    // (ngang = đổi giữa File Manager / Terminal / Browser, xuống = về đồng hồ)
     (function () {
       var THRESH = 30;
       var valid = false;
       var done = false;
+      var onBar = false;
       var sx = 0;
       var sy = 0;
       var blocked = {};
 
-      // Vùng con (danh sách, terminal, tab...) còn cuộn được theo hướng này thì để nó tự cuộn
+      // Vùng con (danh sách tab...) còn cuộn được theo hướng này thì để nó tự cuộn
       function innerCanScroll(node, axis, dir) {
         while (node && node !== vp) {
           if (node.nodeType === 1) {
@@ -394,6 +504,7 @@
         if (!valid) return;
         sx = e.touches[0].clientX;
         sy = e.touches[0].clientY;
+        onBar = !!(e.target.closest && e.target.closest('.appbar') && !e.target.closest('input'));
         blocked = {
           'x1': innerCanScroll(e.target, 'x', 1),
           'x-1': innerCanScroll(e.target, 'x', -1),
@@ -415,10 +526,13 @@
         done = true;
         var dir = (axis === 'x' ? dx : dy) < 0 ? 1 : -1;
         if (blocked[axis + dir]) return;
+        var vi = vIndex();
         if (axis === 'x') {
-          if (vIndex() === 1) pageTo('x', Math.max(0, Math.min(2, pIdx + dir)));
-        } else {
-          pageTo('y', Math.max(0, Math.min(1, vIndex() + dir)));
+          if (vi === 1 && onBar) pageTo('x', Math.max(0, Math.min(2, pIdx + dir)));
+        } else if (vi === 0) {
+          if (dir > 0) pageTo('y', 1);
+        } else if (onBar && dir < 0) {
+          pageTo('y', 0);
         }
       }, { passive: true });
 
@@ -545,7 +659,7 @@
       newTab('');
     })();
 
-    // File Manager: chạm 1 lần = chọn, chạm 2 lần = mở (hiện ở khung dưới), giữ = menu, ⋮ = đa chọn / tạo / dán
+    // File Manager: chạm 1 lần = chọn, chạm 2 lần = mở (hiện ở khung dưới), giữ = menu ngay dưới mục, ⋮ = menu góc trên phải
     (function () {
       var list = document.getElementById('fmList');
       var view = document.getElementById('fmView');
@@ -553,8 +667,6 @@
       var titleEl = document.getElementById('fmTitle');
       var FOLDER_SVG = '<svg viewBox="0 0 20 20"><path d="M2 5a1 1 0 0 1 1-1h5l2 2h7a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z" fill="#4a9eff"/><path d="M2 8h16v7a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z" fill="#6bb3ff"/></svg>';
       var FILE_SVG = '<svg viewBox="0 0 20 20"><path d="M5 2h7l4 4v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z" fill="#d8d8e0"/><path d="M12 2v4h4z" fill="#9a9aa6"/><path d="M7 10h6M7 13h6" stroke="#8a8a96" stroke-width="1.2" stroke-linecap="round"/></svg>';
-      var IMG = { jpg: 1, jpeg: 1, png: 1, gif: 1, webp: 1, bmp: 1, svg: 1 };
-      var VID = { mp4: 1, webm: 1, mkv: 1, '3gp': 1, mov: 1 };
       var TXT = { txt: 1, md: 1, json: 1, xml: 1, html: 1, htm: 1, css: 1, js: 1, log: 1, csv: 1, ini: 1, java: 1, kt: 1, py: 1, sh: 1, yml: 1, yaml: 1 };
       var APK = { apk: 1, xapk: 1, apks: 1, apkm: 1 };
       var root = A.home();
@@ -568,10 +680,8 @@
       var cbs = {};
       var cbN = 0;
 
-      function ext(n) { var i = n.lastIndexOf('.'); return i < 0 ? '' : n.slice(i + 1).toLowerCase(); }
       function join(p, n) { return (p === '/' ? '' : p) + '/' + n; }
       function base(p) { return p.slice(p.lastIndexOf('/') + 1); }
-      function fileUrl(p) { return 'file://' + encodeURI(p).replace(/#/g, '%23').replace(/\?/g, '%3F'); }
       function selPaths() { return Object.keys(sel); }
 
       // Thao tác file chạy ở Android, xong thì gọi lại onFs
@@ -667,7 +777,10 @@
         el.addEventListener('pointerdown', function (e) {
           long = false; px = e.clientX; py = e.clientY;
           clearTimeout(timer);
-          timer = setTimeout(function () { timer = null; long = true; itemMenu(it, p); }, 500);
+          timer = setTimeout(function () {
+            timer = null; long = true;
+            itemMenu(it, p, el.getBoundingClientRect(), px);
+          }, 500);
         });
         el.addEventListener('pointermove', function (e) {
           if (timer && (Math.abs(e.clientX - px) > 8 || Math.abs(e.clientY - py) > 8)) { clearTimeout(timer); timer = null; }
@@ -739,7 +852,7 @@
 
       function exitMulti() { multi = false; sel = {}; rerender(); }
 
-      // Menu giữ vào một mục (hoặc nhiều mục khi đa chọn)
+      // Nén / sao chép / cắt / xóa / đổi tên
       function actions(paths, single) {
         if (!paths.length) return [];
         var a = [
@@ -759,13 +872,15 @@
         return a;
       }
 
-      function itemMenu(it, p) {
+      // Giữ vào mục nào thì menu hiện ngay dưới mục đó
+      function itemMenu(it, p, rect, x) {
+        var a = { x: x - 20, top: rect.top, bottom: rect.bottom };
         if (multi) {
           if (!sel[p]) { sel[p] = 1; rerender(); }
           var ps = selPaths();
-          showMenu('Đã chọn ' + ps.length, actions(ps, ps.length === 1));
+          popup(a, actions(ps, ps.length === 1));
         } else {
-          showMenu(it.name, actions([p], true));
+          popup(a, actions([p], true));
         }
       }
 
@@ -775,8 +890,8 @@
         fs({ op: c.mode, src: c.paths, dst: path }, function (ok) { if (ok && c.mode === 'move' && clip === c) clip = null; });
       }
 
-      function createMenu() {
-        showMenu('Tạo', [
+      function createItems() {
+        return [
           { label: 'Thư mục mới', fn: function () { askName('Thư mục mới', '', function (n) { fs({ op: 'mkdir', path: join(path, n) }); }); } },
           { label: 'Lưu trữ mới', fn: function () {
             askName('Lưu trữ mới (.zip)', 'Archive.zip', function (n) {
@@ -785,11 +900,13 @@
             });
           } },
           { label: 'Tập tin mới', fn: function () { askName('Tập tin mới', '', function (n) { fs({ op: 'touch', path: join(path, n) }); }); } }
-        ]);
+        ];
       }
 
-      // Dấu 3 chấm ở góc phải trên
+      // Dấu 3 chấm: menu hiện sát cạnh phải, ngay dưới nút
       document.getElementById('fmMenu').addEventListener('click', function () {
+        var r = this.getBoundingClientRect();
+        var a = { right: true, top: r.bottom, bottom: r.bottom };
         var m = [];
         if (!multi) {
           m.push({ label: 'Đa chọn', fn: function () { multi = true; sel = {}; selected = null; info(); rerender(); } });
@@ -797,11 +914,11 @@
           m.push({ label: 'Thoát đa chọn', fn: exitMulti });
           m.push({ label: 'Chọn tất cả', fn: function () { items.forEach(function (it) { sel[join(path, it.name)] = 1; }); rerender(); } });
           var ps = selPaths();
-          actions(ps, ps.length === 1).forEach(function (a) { m.push(a); });
+          actions(ps, ps.length === 1).forEach(function (x) { m.push(x); });
         }
-        m.push({ label: 'Tạo ›', fn: createMenu });
+        m.push({ label: 'Tạo ›', fn: function () { popup(a, createItems()); } });
         if (clip) m.push({ label: 'Dán (' + clip.paths.length + ')', fn: paste });
-        showMenu(null, m);
+        popup(a, m);
       });
 
       window.fmBack = function () {
@@ -814,8 +931,9 @@
     })();
 
     // Nút Home: về đồng hồ. Nút Back: đóng menu / thoát đa chọn / lên thư mục / về đồng hồ
-    window.onHome = function () { closeModal(); pageTo('y', 0); };
+    window.onHome = function () { closePopup(); closeModal(); pageTo('y', 0); };
     window.onBackKey = function () {
+      if (popBg) { closePopup(); return; }
       if (!modal.hidden) { closeModal(); return; }
       if (vIndex() !== 1) return;
       if (Math.round(pager.scrollLeft / pager.clientWidth) === 0 && window.fmBack()) return;
