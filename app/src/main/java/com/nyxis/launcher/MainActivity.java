@@ -45,6 +45,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Enumeration;
 import java.util.HashMap;
@@ -61,7 +62,7 @@ public class MainActivity extends Activity {
     final Map<Integer, WebView> tabs = new HashMap<>();
     int cur = -1;
     float density;
-    float safeTop = 0; // chiều cao tai thỏ (dp), giao diện tự cộng vào thanh trên
+    float safeTop = 0; // chiều cao tai thỏ (dp), giao diện tự dùng làm chiều cao thanh trên
     SharedPreferences prefs;
     View customView;
     WebChromeClient.CustomViewCallback customCb;
@@ -592,6 +593,32 @@ public class MainActivity extends Activity {
             return arr.toString();
         }
 
+        // Tìm file theo tên trong bộ nhớ (không phân biệt hoa thường); dùng cho lệnh wallpaper
+        @JavascriptInterface
+        public String findFile(String name) {
+            try {
+                if (name.startsWith("/") && new File(name).isFile()) return name;
+                String want = name.toLowerCase();
+                ArrayDeque<File> q = new ArrayDeque<>();
+                q.add(Environment.getExternalStorageDirectory());
+                int seen = 0;
+                while (!q.isEmpty() && seen < 40000) {
+                    File[] fs = q.poll().listFiles();
+                    if (fs == null) continue;
+                    for (File f : fs) {
+                        seen++;
+                        if (f.isDirectory()) {
+                            if (!f.getName().equals("Android")) q.add(f);
+                        } else if (f.getName().toLowerCase().equals(want)) {
+                            return f.getAbsolutePath();
+                        }
+                    }
+                }
+            } catch (Exception e) {
+            }
+            return "";
+        }
+
         @JavascriptInterface
         public String readText(String path) {
             try (FileInputStream in = new FileInputStream(path)) {
@@ -745,4 +772,4 @@ public class MainActivity extends Activity {
             });
         }
     }
-        }
+             }
