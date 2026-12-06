@@ -11,7 +11,7 @@
     :root {
       color-scheme: dark;
       --safe-top: 0px; /* Android điền chiều cao tai thỏ vào đây */
-      --status-h: max(var(--safe-top), 40px);
+      --status-h: max(44px, var(--safe-top)); /* thanh trên: cao 44px như bản gốc */
       --fh: 100vh;     /* chiều cao màn hình đầy đủ (JS cập nhật) để đồng hồ không nhúc nhích khi bàn phím hiện */
       --bg-a: 0.5;     /* độ trong suốt cố định của nền app */
       --s1: rgba(27, 27, 31, var(--bg-a));
@@ -98,18 +98,42 @@
     .address::placeholder { font-size: 12px; color: #8a8a96; }
     .viewport { flex: 1; background: transparent; }
 
-    /* Thanh trạng thái: ngày nằm dưới giờ */
-    .statusbar { position: fixed; top: 0; left: 0; right: 0; z-index: 20; display: flex; justify-content: flex-end; align-items: center; gap: 14px; height: var(--status-h); padding: 0 12px; font-size: 13px; color: #e4e4e8; background: #1e1e22; border-bottom: 1px solid #3a3a42; }
-    .user { display: flex; align-items: center; gap: 8px; min-width: 0; margin-right: auto; }
-    .avatar { flex: none; width: 24px; height: 24px; display: block; object-fit: cover; border: 1px solid #3a3a42; }
+    /* Thanh trạng thái trên cùng: kích thước y hệt bản gốc (cao 44px, ngày nằm dưới giờ) */
+    .statusbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 16px;
+      height: var(--status-h);
+      padding: 0 14px;
+      font-size: 13px;
+      color: #e4e4e8;
+      background: #1e1e22;
+      border-bottom: 1px solid #3a3a42;
+    }
+    .user { display: flex; align-items: center; gap: 10px; min-width: 0; margin-right: auto; }
+    .avatar {
+      flex: none;
+      width: 28px;
+      height: 28px;
+      display: block;
+      object-fit: cover;
+      border: 1px solid #3a3a42;
+    }
     .user-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .tray-icon { flex: none; width: 18px; height: 18px; display: block; }
+    .tray-icon { flex: none; width: 20px; height: 20px; display: block; }
     .tray-icon * { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-    .tray-battery { display: flex; align-items: center; gap: 3px; font-size: 12px; }
-    .tray-time { display: flex; flex-direction: column; align-items: center; line-height: 1.2; text-align: center; white-space: nowrap; }
-    .tray-time #date { font-size: 11px; color: #b0b0ba; }
+    .tray-icon .bolt { fill: #7cfc9a; stroke: none; } /* tia sét tự vẽ khi đang sạc */
+    .tray-battery { display: flex; align-items: center; gap: 4px; font-size: 12px; }
+    .tray-time { display: flex; flex-direction: column; align-items: center; line-height: 1.25; text-align: center; white-space: nowrap; }
+    .tray-time #date { font-size: 12px; color: #b0b0ba; }
 
-    /* Đồng hồ là màn hình chính; vuốt lên ra Terminal (sau khi nhập mật khẩu) */
+    /* Đồng hồ là màn hình chính; vuốt lên ra Terminal (sau khi nhập mật khẩu nếu đang khóa) */
     .vpager { position: fixed; inset: var(--status-h) 0 0 0; overflow: hidden; scrollbar-width: none; }
     .vpager::-webkit-scrollbar { display: none; }
     .vpage { position: relative; height: 100%; }
@@ -124,7 +148,7 @@
 
   <header class="statusbar">
     <div class="user"><img class="avatar" id="avatar" alt="" src="nyxisos.png"><span class="user-name">𝗻𝘆𝘅𝗶𝘀 𝗚𝗿𝗮𝘁𝗶𝗮</span></div>
-    <span class="tray-battery"><svg class="tray-icon" viewBox="0 0 20 20" aria-label="Pin"><rect x="2" y="6" width="14" height="8"/><path d="M18 9v2"/></svg><span id="battery">--</span></span>
+    <span class="tray-battery"><svg class="tray-icon" viewBox="0 0 20 20" aria-label="Pin"><rect x="2" y="6" width="14" height="8"/><path d="M18 9v2"/><polygon class="bolt" id="bolt" points="10.2,7.3 7.3,10.3 9,10.3 8.2,12.7 11.6,9.7 9.8,9.7" style="display:none"/></svg><span id="battery">--</span></span>
     <svg class="tray-icon" viewBox="0 0 20 20" aria-label="Hiện thêm"><path d="M5 12l5-5 5 5"/></svg>
     <div class="tray-time"><span id="clock">--:--</span><span id="date">--/--/--</span></div>
   </header>
@@ -227,12 +251,14 @@
     vp.addEventListener('scroll', syncBrowser);
     pager.addEventListener('scroll', syncBrowser);
 
-    // Khóa bằng mật khẩu: vuốt lên ở đồng hồ thì bàn phím hiện ra, màn hình không hiện thêm gì
+    // Khóa bằng mật khẩu. Chỉ khóa khi mở app hoặc sau khi tắt màn hình (hoặc vuốt xuống thêm 1 lần ở đồng hồ).
+    // Đang mở khóa thì vuốt lên/xuống bình thường. Khi cần nhập, bàn phím hiện ra, màn hình không hiện thêm gì.
     var pw = document.getElementById('pw');
+    function needLock() { return A.isLocked() && A.pwState() !== 'off'; }
     function closeKb() { pw.value = ''; pw.blur(); A.kbd(false); }
-    function unlock() { closeKb(); pageTo('y', 1); }
+    function unlock() { closeKb(); A.setLocked(false); pageTo('y', 1); }
     function startUnlock() {
-      if (A.pwState() === 'off') { pageTo('y', 1); return; } // đã xóa mật khẩu: vào thẳng
+      if (A.pwState() === 'off') { A.setLocked(false); pageTo('y', 1); return; } // đã xóa mật khẩu: vào thẳng
       pw.value = '';
       pw.focus();
       A.kbd(true);
@@ -353,11 +379,12 @@
       openModal();
     }
 
-    // Thanh trạng thái: giờ, ngày và pin
+    // Thanh trạng thái: giờ, ngày và pin (đang sạc thì hiện tia sét tự vẽ trong biểu tượng pin)
     (function () {
       var clock = document.getElementById('clock');
       var date = document.getElementById('date');
       var battery = document.getElementById('battery');
+      var bolt = document.getElementById('bolt');
       function pad(n) { return n < 10 ? '0' + n : '' + n; }
       function tick() {
         var d = new Date();
@@ -365,10 +392,14 @@
         clock.textContent = (h % 12 || 12) + ':' + pad(d.getMinutes()) + ' ' + (h >= 12 ? 'PM' : 'AM');
         date.textContent = (d.getMonth() + 1) + '/' + d.getDate() + '/' + pad(d.getFullYear() % 100);
       }
-      function bat() { battery.textContent = A.battery() || '--'; }
+      function bat() {
+        var m = /^(\d+)\|([01])$/.exec(A.battery() || '');
+        battery.textContent = m ? m[1] + '%' : '--';
+        bolt.style.display = m && m[2] === '1' ? '' : 'none';
+      }
       tick(); bat();
       setInterval(tick, 1000);
-      setInterval(bat, 30000);
+      setInterval(bat, 10000);
     })();
 
     // Đồng hồ kiểu chữ số vuông: giờ ở trên, phút ở dưới
@@ -519,8 +550,9 @@
 
     printTerm('Chưa có lệnh nào.');
 
-    // Vuốt chuyển trang: ở đồng hồ vuốt lên ở đâu cũng được (hiện bàn phím nhập mật khẩu);
-    // còn lại phải vuốt ở thanh của app (ngang = đổi trang, xuống = về đồng hồ)
+    // Vuốt chuyển trang.
+    // Ở đồng hồ: vuốt lên (đang khóa thì hiện bàn phím nhập mật khẩu, đang mở khóa thì vào luôn);
+    // vuốt xuống = khóa nhanh. Ở các màn hình khác: vuốt ngang / xuống trên thanh của app.
     (function () {
       var THRESH = 30;
       var valid = false;
@@ -584,7 +616,12 @@
         if (axis === 'x') {
           if (vi === 1 && onBar) pageTo('x', Math.max(0, Math.min(2, pIdx + dir)));
         } else if (vi === 0) {
-          if (dir > 0) { pending = true; startUnlock(); }
+          if (dir > 0) {
+            if (needLock()) { pending = true; startUnlock(); }
+            else pageTo('y', 1);
+          } else if (A.pwState() !== 'off' && !A.isLocked()) {
+            A.setLocked(true); // vuốt xuống ở đồng hồ: khóa nhanh
+          }
         } else if (onBar && dir < 0) {
           pageTo('y', 0);
         }
@@ -592,7 +629,7 @@
 
       vp.addEventListener('touchend', function () {
         valid = false;
-        if (pending) { pending = false; if (vIndex() === 0) startUnlock(); }
+        if (pending) { pending = false; if (vIndex() === 0 && needLock()) startUnlock(); }
       }, { passive: true });
       vp.addEventListener('touchcancel', function () { valid = false; pending = false; }, { passive: true });
     })();
@@ -1005,12 +1042,12 @@
         if (multi) { exitMulti(); return true; }
         return up();
       };
-      window.onResumeApp = rerender; // quay lại từ màn hình cấp quyền thì tải lại danh sách
+      window.fmRefresh = rerender; // quay lại từ màn hình cấp quyền thì tải lại danh sách
       info();
       render();
     })();
 
-    // Nút Home: về đồng hồ (khóa lại). Nút Back: đóng bàn phím / menu / thoát đa chọn / lên thư mục / về đồng hồ
+    // Nút Home: về đồng hồ (không khóa lại). Nút Back: đóng bàn phím / menu / thoát đa chọn / lên thư mục / về đồng hồ
     window.onHome = function () { closeKb(); closePopup(); closeModal(); pageTo('y', 0); };
     window.onBackKey = function () {
       if (document.activeElement === pw) { closeKb(); return; }
@@ -1021,8 +1058,15 @@
       pageTo('y', 0);
     };
 
+    // Tắt màn hình: về đồng hồ và khóa (Android đã bật cờ khóa). Mở lên là ở đồng hồ, vuốt lên phải nhập mật khẩu.
+    window.onScreenOff = function () { closeKb(); closePopup(); closeModal(); pageTo('y', 0); };
+    window.onResumeApp = function () {
+      if (window.fmRefresh) window.fmRefresh();
+      if (needLock() && vIndex() === 1) { closeKb(); closePopup(); closeModal(); pageTo('y', 0); }
+    };
+
     stay();
   </script>
 
 </body>
-</html>
+        </html>
